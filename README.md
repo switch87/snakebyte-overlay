@@ -456,7 +456,7 @@ device, e.g. `usermod -aG dialout <user>`.
 | `app-office/wordcraft` | 0.19.1 | WordCraft built from source (cargo, crate tarball) | MIT or Apache-2.0 (+ crate licences) | blocks wordcraft-bin; USE=cjk |
 | `app-office/wordcraft-bin` | 0.19.1 | WordCraft word processor with .docx support (Rust, wgpu) | MIT or Apache-2.0, OFL-1.1 | upstream Linux tarball; early alpha |
 | `app-text/pdfcraft` | 0.21.1 | PdfCraft built from source (cargo, crate tarball) | MIT or Apache-2.0 (+ crate licences) | blocks pdfcraft-bin; USE=mcp |
-| `app-text/pdfcraft-bin` | 0.23.0 | PdfCraft PDF reader and editor (Rust, wgpu); renamed from PrintCraft | MIT or Apache-2.0 | upstream Linux tarball (storytold/pdfcraft); early alpha |
+| `app-text/pdfcraft-bin` | 0.23.1 | PdfCraft PDF reader and editor (Rust, wgpu); renamed from PrintCraft | MIT or Apache-2.0 | upstream Linux tarball (storytold/pdfcraft); early alpha |
 | `dev-util/claude-code` | 2.1.329 | Claude Code CLI | all-rights-reserved | bump of the `::gentoo` ebuild (latest channel); drop this package once `::gentoo` catches up |
 | `dev-util/opencode-bin` | 2.3.2 | OpenCode coding agent (CLI/TUI/web), prebuilt Linux binary | MIT | copy from `::guru`; bumped to the current release |
 | `dev-lang/bun-bin` | 1.4.5 | Bun JavaScript runtime | MIT | copy from `::guru`; used by Claude Code channel plugins |
@@ -498,7 +498,7 @@ device, e.g. `usermod -aG dialout <user>`.
 | `media-gfx/photocraft-bin` | 0.23.1 | PhotoCraft layered image editor with PSD support (Rust, Vulkan) | MIT or Apache-2.0, OFL-1.1 | upstream Linux tarball; early alpha |
 | `media-gfx/snapmaker-luban-bin` | 4.15.2 | Snapmaker Luban (3D printing, laser, CNC) | AGPL-3+ (bundled Electron: MIT, BSD) | bundles Electron 15 |
 | `media-gfx/vectorcraft` | 0.24.1 | VectorCraft built from source (cargo, crate tarball) | MIT or Apache-2.0 (+ crate licences) | blocks vectorcraft-bin; USE=cjk |
-| `media-gfx/vectorcraft-bin` | 0.24.1 | VectorCraft vector illustration editor, SVG and PDF (Rust, wgpu) | MIT or Apache-2.0, OFL-1.1 | upstream Linux tarball; early alpha |
+| `media-gfx/vectorcraft-bin` | 0.25.1 | VectorCraft vector illustration editor, SVG and PDF (Rust, wgpu) | MIT or Apache-2.0, OFL-1.1 | upstream Linux tarball; early alpha |
 | `media-gfx/wkhtmltopdf-odoo-bin` | 0.12.6.1_p3 | wkhtmltopdf with patched Qt, for Odoo PDF reports | LGPL-3+ | |
 | `media-gfx/rayforge` | 1.14.0 | G-code generator and laser control | MIT | |
 | `media-sound/noson-app` | 5.7.8 | SONOS controller (Qt 6) | GPL-3 | newer than `::guru` |
