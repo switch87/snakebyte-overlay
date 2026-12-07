@@ -13,11 +13,15 @@ For the source packages next to them it downloads the new tag, regenerates the
 crate tarball with pycargoebuild (uploaded to the overlay's 'distfiles' release),
 updates the craft-fonts commit from the release workflow, and does a full test build.
 Nothing is committed or installed; the script prints the git and emerge steps.
+It leaves no build behind, not even a failed one: Portage's build directory and the
+unpacked source are removed, and the build log of a failed test build is kept as
+~/.cache/craft-bump/failed/<package>.build.log (one per package, gone after the next good bump).
 """
-import hashlib, json, os, re, subprocess, sys, urllib.request
+import hashlib, json, os, re, shutil, subprocess, sys, urllib.request
 from pathlib import Path
 
 OVERLAY = Path(__file__).resolve().parent.parent
+CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "craft-bump"
 # package -> GitHub repository under storytold
 PACKAGES = {
     "media-gfx/photocraft-bin": "photocraft",
@@ -151,6 +155,32 @@ def run(cmd, **kw):
     return subprocess.run(cmd, check=True, text=True, capture_output=True, **kw)
 
 
+def failed_log(pn):
+    return CACHE / "failed" / f"{pn}.build.log"
+
+
+def tidy_failed_build(ebuild, cat, pn, ver):
+    """After a failed test build: keep build.log, then remove Portage's build directory.
+    Portage leaves that directory behind when a phase fails (several GB for a source build).
+    Returns the path of the kept log, or None when there was none."""
+    tmpdir = subprocess.run(["portageq", "envvar", "PORTAGE_TMPDIR"], text=True, capture_output=True).stdout.strip()
+    builddir = Path(tmpdir or "/var/tmp", "portage", cat, f"{pn}-{ver}")
+    kept = None
+    log = subprocess.run(["sudo", "cat", str(builddir / "temp" / "build.log")], capture_output=True)
+    if log.returncode == 0 and log.stdout:
+        kept = failed_log(pn)
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        kept.write_bytes(log.stdout)
+    subprocess.run(["sudo", "NOCOLOR=true", "ebuild", str(ebuild), "clean"], capture_output=True)
+    if builddir.exists():  # the ebuild was too broken for `ebuild clean`
+        subprocess.run(["sudo", "rm", "-rf", "--one-file-system", str(builddir)], capture_output=True)
+    return kept
+
+
+def failure(cat_pn, ver, detail, kept):
+    return f"{cat_pn}: FAILED {ver}: {detail.strip()[-400:]}" + (f"\n    build log: {kept}" if kept else "")
+
+
 def bump(cat_pn, repo, dry):
     cat, pn = cat_pn.split("/")
     pkgdir = OVERLAY / cat / pn
@@ -194,13 +224,14 @@ def bump(cat_pn, repo, dry):
         out = (getattr(e, "stdout", "") or "") + (getattr(e, "stderr", "") or "")
         errs = [l for l in out.splitlines() if re.search(r"ERROR|failed|No such file|die", l)]
         detail = "\n    ".join(errs[-4:]) or out[-400:] or str(e)
+        kept = tidy_failed_build(new, cat, pn, ver)
         new.unlink(missing_ok=True)
         subprocess.run(["sudo", "NOCOLOR=true", "ebuild", str(ebuilds[-1]), "manifest"], capture_output=True)
-        return f"{cat_pn}: FAILED {ver}: {detail.strip()[-400:]}"
+        return failure(cat_pn, ver, detail, kept)
+    failed_log(pn).unlink(missing_ok=True)
     return f"{cat_pn}: created {new.name} (SHA-256 matches SHA256SUMS.txt, test install ok, pkgcheck clean)"
 
 
-CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "craft-bump"
 # The craft-fonts commit a release embeds: a checkout step's `ref:`, a `CRAFT_FONTS_REF:` env, or
 # (since the shared release workflow) the `craft-fonts-ref:` input passed to it.
 FONTS_REF = re.compile(r"storytold/craft-fonts\s*\n\s*ref:\s*([0-9a-f]{40})|CRAFT_FONTS_REF:\s*([0-9a-f]{40})|craft-fonts-ref:\s*([0-9a-f]{40})")
@@ -271,9 +302,14 @@ def bump_source(cat_pn, repo, dry):
         out = (getattr(e, "stdout", "") or "") + (getattr(e, "stderr", "") or "")
         errs = [l for l in out.splitlines() if re.search(r"ERROR|error|failed|No such file|die", l)]
         detail = "\n    ".join(errs[-4:]) or out[-400:] or str(e)
+        kept = tidy_failed_build(new, cat, pn, ver)
         new.unlink(missing_ok=True)
         subprocess.run(["sudo", "NOCOLOR=true", "ebuild", str(old), "manifest"], capture_output=True)
-        return f"{cat_pn}: FAILED {ver}: {detail.strip()[-400:]}"
+        return failure(cat_pn, ver, detail, kept)
+    finally:
+        # The source and the crate tarball are only needed during the bump (the tarball is uploaded).
+        shutil.rmtree(work, ignore_errors=True)
+    failed_log(pn).unlink(missing_ok=True)
     return f"{cat_pn}: created {new.name} (crate tarball uploaded, test build ok, pkgcheck clean)"
 
 
