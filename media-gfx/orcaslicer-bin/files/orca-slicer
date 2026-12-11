@@ -1,0 +1,7 @@
+#!/bin/sh
+# Point OrcaSlicer at the system CA bundle; without SSL_CERT_FILE it asks
+# about it in a dialog on every first start.
+if [ -z "${SSL_CERT_FILE}" ] && [ -r /etc/ssl/certs/ca-certificates.crt ]; then
+	export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+fi
+exec /opt/orcaslicer-bin/AppRun "$@"

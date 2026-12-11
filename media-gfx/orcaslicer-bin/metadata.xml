@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<email>gert@pellin.be</email>
+	</maintainer>
+	<longdescription lang="en">
+		OrcaSlicer, the open source slicer for Bambu, Prusa, Voron, Creality
+		and many other printers, installed from the official Linux AppImage
+		into /opt without running the AppImage. Based on the ::guru ebuild.
+		USE=wondermaker swaps in the printer, process and filament profiles
+		that Wondermaker ships with its rebranded Wonderprint-Orca build.
+	</longdescription>
+	<use>
+		<flag name="wondermaker">Replace the WonderMaker profiles with the more complete set from Wondermaker's Wonderprint-Orca release (taken from its Windows installer)</flag>
+	</use>
+	<upstream>
+		<bugs-to>https://github.com/OrcaSlicer/OrcaSlicer/issues</bugs-to>
+		<remote-id type="github">OrcaSlicer/OrcaSlicer</remote-id>
+	</upstream>
+</pkgmetadata>
