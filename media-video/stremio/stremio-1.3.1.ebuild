@@ -358,11 +358,14 @@ declare -A GIT_CRATES=(
 	[libmpv2]='https://github.com/Stremio/libmpv2-rs;9e19e7436a933c5eb1ca1b2b16bb9fbe86479576;libmpv2-rs-%commit%'
 )
 
-RUST_MIN_VER="1.88.0"
+RUST_MIN_VER="1.92.0"
 
 inherit cargo desktop gnome2-utils xdg
 
 MY_P="stremio-linux-shell-${PV}"
+# streaming server, no longer in the source tree since 1.3.1; the version is
+# [package.metadata.server] in Cargo.toml
+SERVER_PV="4.23.0"
 
 DESCRIPTION="Stremio - The freedom to stream (GTK4/WebKitGTK shell)"
 HOMEPAGE="
@@ -372,6 +375,8 @@ HOMEPAGE="
 SRC_URI="
 	https://github.com/Stremio/stremio-linux-shell/archive/refs/tags/v${PV}.tar.gz
 		-> ${P}.tar.gz
+	https://dl.strem.io/server/v${SERVER_PV}/desktop/server.js
+		-> ${PN}-server-${SERVER_PV}.js
 	${CARGO_CRATE_URIS}
 "
 S="${WORKDIR}/${MY_P}"
@@ -410,6 +415,8 @@ QA_FLAGS_IGNORED="usr/libexec/stremio/stremio"
 src_configure() {
 	# Upstream reads the locale dir from this at build time
 	export STREMIO_LOCALEDIR="${EPREFIX}/usr/share/locale"
+	# build.rs would download server.js with curl otherwise
+	local myfeatures=( offline-build )
 	cargo_src_configure
 }
 
@@ -427,12 +434,12 @@ src_install() {
 	exeinto /usr/libexec/stremio
 	newexe "$(cargo_target_dir)"/stremio-linux-shell stremio
 	insinto /usr/libexec/stremio
-	doins data/server.js
+	newins "${DISTDIR}"/${PN}-server-${SERVER_PV}.js server.js
 
 	newbin - stremio <<-EOF
 		#!/bin/sh
-		# Use the GSK OpenGL renderer on NVIDIA cards (as upstream does)
-		[ -e /dev/nvidia0 ] && export GSK_RENDERER=opengl
+		# GSK OpenGL renderer on every GPU, as upstream does since 1.3.1
+		export GSK_RENDERER="\${GSK_RENDERER:-opengl}"
 		export SERVER_PATH="${EPREFIX}/usr/libexec/stremio/server.js"
 		exec "${EPREFIX}/usr/libexec/stremio/stremio" "\$@"
 	EOF

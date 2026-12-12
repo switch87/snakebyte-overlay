@@ -8,7 +8,7 @@ inherit desktop xdg
 # The CDN path contains an upload timestamp that cannot be derived from ${PV}.
 # Look it up on https://bambulab.com/en/download/suite (or run
 # files/bambu-suite-bump) when bumping.
-BUILD_STAMP="20261103_152935_990"
+BUILD_STAMP="20261202_151702_374"
 MY_P="Bambu_Suite_Public_Win_${PV}"
 
 DESCRIPTION="Bambu Lab laser and cutting module software (Windows build via Wine)"
