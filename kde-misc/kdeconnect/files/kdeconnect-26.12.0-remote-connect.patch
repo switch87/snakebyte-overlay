@@ -1,22 +1,26 @@
 KDE Connect over a VPN (branch remote-connect, upstream MR pending),
-forward-ported to kdeconnect-kde 26.08.3:
+forward-ported to kdeconnect-kde 26.12.0:
 - custom devices may be IPv4 addresses or host names (e.g. Tailscale
   MagicDNS), resolved on every send; invalid entries are rejected when the
   list is set;
 - while custom devices are set and a paired device is unreachable, the
   discovery packet is sent to them again, with backoff; right away when a
   LAN link drops; never to an address a LAN link is connected to;
-- TCP_USER_TIMEOUT 60 s on LAN sockets (Linux);
 - settings section "Devices by Address" in the KDE Connect app;
 - no mDNS in LanLinkProvider's test mode (for its tests).
+TCP_USER_TIMEOUT 60 s on LAN sockets, part of the 26.08.3 patch, is in
+26.12.0 (upstream MR !1029) and was dropped from it; the test for it stays.
 
-Generated with: git diff <geolocation commit> stable-26.08.3 in
-~/Workspace/src/kdeconnect-kde-26.08.3 (one conflict against 26.04.3: the
-mDNS choice in LanLinkProvider's constructor is logged with qCDebug in 26.08).
-Applies with -p1 after kdeconnect-26.08.3-geolocation-plugin.patch.
+Generated with: git diff on an unpacked kdeconnect-kde-26.12.0.tar.xz
+(rebase of the 26.08.3 patch onto the 26.12 LAN discovery rework:
+broadcastUdpIdentityPacket/sendUdpIdentityPacket are now
+broadcastUdpDiscoveryPacket/sendUdpDiscoveryPacket, LinkProvider's
+onConnectionReceived is now connectionReceived, addLink() emits
+connectionReceived only for new links).
+Applies with -p1 after kdeconnect-26.12.0-geolocation-plugin.patch.
 
 diff --git a/app/qml/Settings.qml b/app/qml/Settings.qml
-index 8823008e9..e0bc4169a 100644
+index 8823008..e0bc416 100644
 --- a/app/qml/Settings.qml
 +++ b/app/qml/Settings.qml
 @@ -1,6 +1,8 @@
@@ -129,7 +133,7 @@ index 8823008e9..e0bc4169a 100644
              Layout.topMargin: Kirigami.Units.gridUnit
  
 diff --git a/core/backends/lan/CMakeLists.txt b/core/backends/lan/CMakeLists.txt
-index ebdd1771b..5cac4f13c 100644
+index ebdd177..5cac4f1 100644
 --- a/core/backends/lan/CMakeLists.txt
 +++ b/core/backends/lan/CMakeLists.txt
 @@ -3,6 +3,9 @@ set(backends_kdeconnect_SRCS
@@ -144,7 +148,7 @@ index ebdd1771b..5cac4f13c 100644
      backends/lan/uploadjob.cpp
 diff --git a/core/backends/lan/customdeviceresolver.cpp b/core/backends/lan/customdeviceresolver.cpp
 new file mode 100644
-index 000000000..8af642890
+index 0000000..8af6428
 --- /dev/null
 +++ b/core/backends/lan/customdeviceresolver.cpp
 @@ -0,0 +1,95 @@
@@ -245,7 +249,7 @@ index 000000000..8af642890
 +#include "moc_customdeviceresolver.cpp"
 diff --git a/core/backends/lan/customdeviceresolver.h b/core/backends/lan/customdeviceresolver.h
 new file mode 100644
-index 000000000..6ce0e28f3
+index 0000000..6ce0e28
 --- /dev/null
 +++ b/core/backends/lan/customdeviceresolver.h
 @@ -0,0 +1,61 @@
@@ -312,7 +316,7 @@ index 000000000..6ce0e28f3
 +};
 diff --git a/core/backends/lan/customdeviceretry.cpp b/core/backends/lan/customdeviceretry.cpp
 new file mode 100644
-index 000000000..b6e55a28e
+index 0000000..b6e55a2
 --- /dev/null
 +++ b/core/backends/lan/customdeviceretry.cpp
 @@ -0,0 +1,94 @@
@@ -412,7 +416,7 @@ index 000000000..b6e55a28e
 +#include "moc_customdeviceretry.cpp"
 diff --git a/core/backends/lan/customdeviceretry.h b/core/backends/lan/customdeviceretry.h
 new file mode 100644
-index 000000000..856279ee5
+index 0000000..856279e
 --- /dev/null
 +++ b/core/backends/lan/customdeviceretry.h
 @@ -0,0 +1,68 @@
@@ -486,7 +490,7 @@ index 000000000..856279ee5
 +};
 diff --git a/core/backends/lan/customdevices.cpp b/core/backends/lan/customdevices.cpp
 new file mode 100644
-index 000000000..af655c5e4
+index 0000000..af655c5
 --- /dev/null
 +++ b/core/backends/lan/customdevices.cpp
 @@ -0,0 +1,51 @@
@@ -543,7 +547,7 @@ index 000000000..af655c5e4
 +}
 diff --git a/core/backends/lan/customdevices.h b/core/backends/lan/customdevices.h
 new file mode 100644
-index 000000000..37cf60586
+index 0000000..37cf605
 --- /dev/null
 +++ b/core/backends/lan/customdevices.h
 @@ -0,0 +1,24 @@
@@ -572,7 +576,7 @@ index 000000000..37cf60586
 +KDECONNECTCORE_EXPORT QStringList sanitized(QStringList entries);
 +}
 diff --git a/core/backends/lan/lanlinkprovider.cpp b/core/backends/lan/lanlinkprovider.cpp
-index e982f41ad..4e8f7bce2 100644
+index 65d7fbb..f816ba8 100644
 --- a/core/backends/lan/lanlinkprovider.cpp
 +++ b/core/backends/lan/lanlinkprovider.cpp
 @@ -7,6 +7,7 @@
@@ -609,7 +613,7 @@ index e982f41ad..4e8f7bce2 100644
  // The size here is arbitrary, it needs to be considerably long as it includes the capabilities but there needs to be a limit.
  // Tested between my systems and I get around 2000 per identity package.
  static const int MAX_IDENTITY_PACKET_SIZE = 8192;
-@@ -55,20 +75,26 @@ LanLinkProvider::LanLinkProvider(bool testMode, bool isDisabled)
+@@ -57,20 +77,26 @@ LanLinkProvider::LanLinkProvider(bool testMode, bool isDisabled)
      , m_testMode(testMode)
      , m_combineNetworkChangeTimer(this)
      , m_disabled(isDisabled)
@@ -646,7 +650,7 @@ index e982f41ad..4e8f7bce2 100644
  
      m_combineNetworkChangeTimer.setInterval(0); // increase this if waiting a single event-loop iteration is not enough
      m_combineNetworkChangeTimer.setSingleShot(true);
-@@ -79,6 +105,9 @@ LanLinkProvider::LanLinkProvider(bool testMode, bool isDisabled)
+@@ -81,6 +107,9 @@ LanLinkProvider::LanLinkProvider(bool testMode, bool isDisabled)
      m_server->setProxy(QNetworkProxy::NoProxy);
      connect(m_server, &QTcpServer::newConnection, this, &LanLinkProvider::newTcpConnection);
  
@@ -656,7 +660,7 @@ index e982f41ad..4e8f7bce2 100644
      m_udpSocket.setProxy(QNetworkProxy::NoProxy);
  
      connect(&m_udpSocket, &QAbstractSocket::errorOccurred, this, [](QAbstractSocket::SocketError socketError) {
-@@ -161,6 +190,8 @@ void LanLinkProvider::onStop()
+@@ -163,6 +192,8 @@ void LanLinkProvider::onStop()
      m_mdnsDiscovery->onStop();
      m_udpSocket.close();
      m_server->close();
@@ -665,10 +669,10 @@ index e982f41ad..4e8f7bce2 100644
      qCDebug(KDECONNECT_CORE) << "LanLinkProvider stopped";
  }
  
-@@ -202,31 +233,44 @@ void LanLinkProvider::broadcastUdpIdentityPacket()
-     qCDebug(KDECONNECT_CORE) << "Broadcasting identity packet";
+@@ -204,31 +235,44 @@ void LanLinkProvider::broadcastUdpDiscoveryPacket()
+     qCDebug(KDECONNECT_CORE) << "Broadcasting UDP discovery packet";
  
-     sendUdpIdentityPacket(getBroadcastAddresses());
+     sendUdpDiscoveryPacket(getBroadcastAddresses());
 +
 +    // Custom devices get the packet by unicast; host names are looked up every time
 +    const QStringList customDevices = KdeConnectConfig::instance().customDevices();
@@ -687,7 +691,7 @@ index e982f41ad..4e8f7bce2 100644
 -    destinations.reserve(customDevices.length() + 1);
  
      // Default broadcast address
-     destinations.append(m_testMode ? QHostAddress::LocalHost : QHostAddress::Broadcast);
+     destinations.append(m_testMode ? m_testLoopbackAddress : QHostAddress::Broadcast);
  
 -    // Custom device addresses
 -    for (auto &customDevice : customDevices) {
@@ -716,14 +720,14 @@ index e982f41ad..4e8f7bce2 100644
 +        });
 +    });
 +    if (!destinations.isEmpty()) {
-+        sendUdpIdentityPacket(destinations);
++        sendUdpDiscoveryPacket(destinations);
 +    }
 +}
 +
- void LanLinkProvider::sendUdpIdentityPacket(const QList<QHostAddress> &addresses)
+ void LanLinkProvider::sendUdpDiscoveryPacket(const QList<QHostAddress> &addresses)
  {
      // Broadcast from every local IP address to reach all networks
-@@ -585,6 +629,8 @@ void LanLinkProvider::onLinkDestroyed(const QString &deviceId, DeviceLink *oldPt
+@@ -625,6 +669,8 @@ void LanLinkProvider::onLinkDestroyed(const QString &deviceId, DeviceLink *oldPt
      qCDebug(KDECONNECT_CORE) << "LanLinkProvider deviceLinkDestroyed" << deviceId;
      DeviceLink *link = m_links.take(deviceId);
      Q_ASSERT(link == oldPtr);
@@ -732,33 +736,17 @@ index e982f41ad..4e8f7bce2 100644
  }
  
  void LanLinkProvider::configureSslSocket(QSslSocket *socket, const QString &deviceId, bool isDeviceTrusted)
-@@ -636,6 +682,15 @@ void LanLinkProvider::configureSocket(QSslSocket *socket)
- #endif
-         setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, &intvl, sizeof(intvl));
-         setsockopt(fd, IPPROTO_TCP, TCP_KEEPCNT, &cnt, sizeof(cnt));
-+#ifdef TCP_USER_TIMEOUT
-+        // Keepalive does not run while sent data is unacknowledged, e.g. when
-+        // the device switched networks during a transfer. Give up on such a
-+        // connection after 60s as well, so the device can reconnect another way.
-+        // Keep the two in step: with data in flight this timeout applies, on an
-+        // idle connection keepalive gives up after idle + cnt * intvl = 60s.
-+        unsigned int userTimeout = 60000; // milliseconds
-+        setsockopt(fd, IPPROTO_TCP, TCP_USER_TIMEOUT, &userTimeout, sizeof(userTimeout));
-+#endif
-     }
- #endif
- }
-@@ -677,6 +732,8 @@ void LanLinkProvider::addLink(QSslSocket *socket, const DeviceInfo &deviceInfo)
-         disconnect(socket, &QAbstractSocket::disconnected, socket, &QObject::deleteLater);
+@@ -729,6 +775,8 @@ void LanLinkProvider::addLink(QSslSocket *socket, const DeviceInfo &deviceInfo)
          m_links[deviceInfo.id] = deviceLink;
+         Q_EMIT connectionReceived(deviceLink);
      }
 +    // A device connected: the retries for the others start over at the first interval
 +    m_customDeviceRetry.resetInterval();
-     Q_EMIT onConnectionReceived(deviceLink);
  }
  
+ #include "moc_lanlinkprovider.cpp"
 diff --git a/core/backends/lan/lanlinkprovider.h b/core/backends/lan/lanlinkprovider.h
-index d42117033..3aff7138c 100644
+index 23ff99a..a313645 100644
 --- a/core/backends/lan/lanlinkprovider.h
 +++ b/core/backends/lan/lanlinkprovider.h
 @@ -17,6 +17,8 @@
@@ -770,7 +758,7 @@ index d42117033..3aff7138c 100644
  #include "kdeconnectcore_export.h"
  #include "landevicelink.h"
  #include "mdnsdiscovery.h"
-@@ -83,6 +85,7 @@ private Q_SLOTS:
+@@ -91,6 +93,7 @@ private Q_SLOTS:
      void tcpPacketReceived();
      void sslErrors(const QList<QSslError> &errors);
      void debouncedOnNetworkChange();
@@ -778,7 +766,7 @@ index d42117033..3aff7138c 100644
  
  private:
      void addLink(QSslSocket *socket, const DeviceInfo &deviceInfo);
-@@ -104,6 +107,10 @@ private:
+@@ -119,6 +122,10 @@ private:
      bool m_disabled;
  
      MdnsDiscovery *m_mdnsDiscovery = nullptr;
@@ -790,7 +778,7 @@ index d42117033..3aff7138c 100644
  
  #endif
 diff --git a/core/daemon.cpp b/core/daemon.cpp
-index 2ff05bd12..de2530f55 100644
+index f5b8b06..5052a56 100644
 --- a/core/daemon.cpp
 +++ b/core/daemon.cpp
 @@ -23,6 +23,7 @@
@@ -828,7 +816,7 @@ index 2ff05bd12..de2530f55 100644
      qCDebug(KDECONNECT_CORE) << "Constructing Backends";
      // Load backends
      if (d->m_testMode) {
-@@ -283,9 +297,10 @@ void Daemon::setAnnouncedName(const QString &name)
+@@ -296,9 +310,10 @@ void Daemon::setAnnouncedName(const QString &name)
      Q_EMIT announcedNameChanged(filteredName);
  }
  
@@ -841,7 +829,7 @@ index 2ff05bd12..de2530f55 100644
      auto customDevices = config.customDevices();
      if (customDevices != addresses) {
 diff --git a/core/daemon.h b/core/daemon.h
-index 6864bf711..d2b067d59 100644
+index 975f85e..4c15326 100644
 --- a/core/daemon.h
 +++ b/core/daemon.h
 @@ -32,6 +32,8 @@ public:
@@ -854,20 +842,20 @@ index 6864bf711..d2b067d59 100644
      virtual void askPairingConfirmation(Device *device) = 0;
      virtual void reportError(const QString &title, const QString &description) = 0;
 diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
-index d566b41fe..b562ecaa2 100644
+index 4c3cd90..f05c01c 100644
 --- a/tests/CMakeLists.txt
 +++ b/tests/CMakeLists.txt
-@@ -22,6 +22,7 @@ ecm_add_test(pluginloadtest.cpp LINK_LIBRARIES ${kdeconnect_libraries})
- ecm_add_test(sendfiletest.cpp LINK_LIBRARIES ${kdeconnect_libraries})
- target_sources(sendfiletest PRIVATE testdevice.cpp)
+@@ -24,6 +24,7 @@ target_sources(sendfiletest PRIVATE testdevice.cpp)
  ecm_add_test(smshelpertest.cpp LINK_LIBRARIES ${kdeconnect_libraries})
+ ecm_add_test(lanratelimittest.cpp LINK_LIBRARIES ${kdeconnect_libraries})
+ ecm_add_test(lanipv6test.cpp LINK_LIBRARIES ${kdeconnect_libraries})
 +add_subdirectory(remoteconnect)
  if (WIN32 OR APPLE)
      ecm_add_test(mdnstest.cpp LINK_LIBRARIES ${kdeconnect_libraries})
  endif()
 diff --git a/tests/remoteconnect/CMakeLists.txt b/tests/remoteconnect/CMakeLists.txt
 new file mode 100644
-index 000000000..be08a2118
+index 0000000..be08a21
 --- /dev/null
 +++ b/tests/remoteconnect/CMakeLists.txt
 @@ -0,0 +1,22 @@
@@ -895,7 +883,7 @@ index 000000000..be08a2118
 +endif()
 diff --git a/tests/remoteconnect/customdeviceresolvertest.cpp b/tests/remoteconnect/customdeviceresolvertest.cpp
 new file mode 100644
-index 000000000..3556103d5
+index 0000000..3556103
 --- /dev/null
 +++ b/tests/remoteconnect/customdeviceresolvertest.cpp
 @@ -0,0 +1,406 @@
@@ -1307,7 +1295,7 @@ index 000000000..3556103d5
 +#include "customdeviceresolvertest.moc"
 diff --git a/tests/remoteconnect/customdeviceretrytest.cpp b/tests/remoteconnect/customdeviceretrytest.cpp
 new file mode 100644
-index 000000000..61462c77e
+index 0000000..61462c7
 --- /dev/null
 +++ b/tests/remoteconnect/customdeviceretrytest.cpp
 @@ -0,0 +1,234 @@
@@ -1547,7 +1535,7 @@ index 000000000..61462c77e
 +#include "customdeviceretrytest.moc"
 diff --git a/tests/remoteconnect/customdevicessettingstest.cpp b/tests/remoteconnect/customdevicessettingstest.cpp
 new file mode 100644
-index 000000000..72504bb2c
+index 0000000..72504bb
 --- /dev/null
 +++ b/tests/remoteconnect/customdevicessettingstest.cpp
 @@ -0,0 +1,31 @@
@@ -1584,7 +1572,7 @@ index 000000000..72504bb2c
 +#include "customdevicessettingstest.moc"
 diff --git a/tests/remoteconnect/customdevicestest.cpp b/tests/remoteconnect/customdevicestest.cpp
 new file mode 100644
-index 000000000..9932e703a
+index 0000000..9932e70
 --- /dev/null
 +++ b/tests/remoteconnect/customdevicestest.cpp
 @@ -0,0 +1,113 @@
@@ -1703,7 +1691,7 @@ index 000000000..9932e703a
 +#include "customdevicestest.moc"
 diff --git a/tests/remoteconnect/daemoncustomdevicestest.cpp b/tests/remoteconnect/daemoncustomdevicestest.cpp
 new file mode 100644
-index 000000000..1af49d9e2
+index 0000000..1af49d9
 --- /dev/null
 +++ b/tests/remoteconnect/daemoncustomdevicestest.cpp
 @@ -0,0 +1,73 @@
@@ -1782,7 +1770,7 @@ index 000000000..1af49d9e2
 +#include "daemoncustomdevicestest.moc"
 diff --git a/tests/remoteconnect/lanlinkprovidertest.cpp b/tests/remoteconnect/lanlinkprovidertest.cpp
 new file mode 100644
-index 000000000..6a03aa285
+index 0000000..3106e64
 --- /dev/null
 +++ b/tests/remoteconnect/lanlinkprovidertest.cpp
 @@ -0,0 +1,392 @@
@@ -1893,7 +1881,7 @@ index 000000000..6a03aa285
 +    // does not mind). Returns the phone's end, or nullptr on failure.
 +    QSslSocket *connectPhone(LanLinkProvider &provider)
 +    {
-+        QSignalSpy linked(&provider, &LinkProvider::onConnectionReceived);
++        QSignalSpy linked(&provider, &LinkProvider::connectionReceived);
 +        auto *socket = new QSslSocket(this);
 +        if (!socket->bind(m_phone)) {
 +            return nullptr;
@@ -2180,7 +2168,7 @@ index 000000000..6a03aa285
 +#include "lanlinkprovidertest.moc"
 diff --git a/tests/remoteconnect/qml/tst_customdevices.qml b/tests/remoteconnect/qml/tst_customdevices.qml
 new file mode 100644
-index 000000000..66d2acf0e
+index 0000000..66d2acf
 --- /dev/null
 +++ b/tests/remoteconnect/qml/tst_customdevices.qml
 @@ -0,0 +1,122 @@
@@ -2308,7 +2296,7 @@ index 000000000..66d2acf0e
 +}
 diff --git a/tests/remoteconnect/qmlstub/org/kde/kdeconnect/DBusProperty.qml b/tests/remoteconnect/qmlstub/org/kde/kdeconnect/DBusProperty.qml
 new file mode 100644
-index 000000000..e1a37dcb0
+index 0000000..e1a37dc
 --- /dev/null
 +++ b/tests/remoteconnect/qmlstub/org/kde/kdeconnect/DBusProperty.qml
 @@ -0,0 +1,12 @@
@@ -2326,7 +2314,7 @@ index 000000000..e1a37dcb0
 +}
 diff --git a/tests/remoteconnect/qmlstub/org/kde/kdeconnect/DaemonDbusInterface.qml b/tests/remoteconnect/qmlstub/org/kde/kdeconnect/DaemonDbusInterface.qml
 new file mode 100644
-index 000000000..2555ad8d8
+index 0000000..2555ad8
 --- /dev/null
 +++ b/tests/remoteconnect/qmlstub/org/kde/kdeconnect/DaemonDbusInterface.qml
 @@ -0,0 +1,20 @@
@@ -2352,7 +2340,7 @@ index 000000000..2555ad8d8
 +}
 diff --git a/tests/remoteconnect/qmlstub/org/kde/kdeconnect/app/StubItem.qml b/tests/remoteconnect/qmlstub/org/kde/kdeconnect/app/StubItem.qml
 new file mode 100644
-index 000000000..f0439c43b
+index 0000000..f0439c4
 --- /dev/null
 +++ b/tests/remoteconnect/qmlstub/org/kde/kdeconnect/app/StubItem.qml
 @@ -0,0 +1,7 @@
@@ -2365,7 +2353,7 @@ index 000000000..f0439c43b
 +QtObject {}
 diff --git a/tests/remoteconnect/qmlstub/org/kde/kdeconnect/app/qmldir b/tests/remoteconnect/qmlstub/org/kde/kdeconnect/app/qmldir
 new file mode 100644
-index 000000000..a2ba363c2
+index 0000000..a2ba363
 --- /dev/null
 +++ b/tests/remoteconnect/qmlstub/org/kde/kdeconnect/app/qmldir
 @@ -0,0 +1,2 @@
@@ -2373,7 +2361,7 @@ index 000000000..a2ba363c2
 +StubItem 1.0 StubItem.qml
 diff --git a/tests/remoteconnect/qmlstub/org/kde/kdeconnect/qmldir b/tests/remoteconnect/qmlstub/org/kde/kdeconnect/qmldir
 new file mode 100644
-index 000000000..d69bb098b
+index 0000000..d69bb09
 --- /dev/null
 +++ b/tests/remoteconnect/qmlstub/org/kde/kdeconnect/qmldir
 @@ -0,0 +1,3 @@

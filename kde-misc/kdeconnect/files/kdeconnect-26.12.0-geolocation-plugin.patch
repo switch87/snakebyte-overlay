@@ -1,33 +1,36 @@
 KDE Connect geolocation plugin (desktop side of kdeconnect-android!529),
-forward-ported to kdeconnect-kde 26.08.3, plus upstream 6c1238802 "Flip
-capabilities in loopbackdevice" (in master, not in 26.08.x; needed for
-tests/pluginloadtest to see the plugin as supported).
+forward-ported to kdeconnect-kde 26.12.0. The upstream commit 6c1238802
+"Flip capabilities in loopbackdevice" that the 26.08.3 patch carried is in
+26.12.0 and was dropped from it.
 
-Generated with: git diff <pick of 51dfea90b> <geolocation commit> on
-branch stable-26.08.3 in ~/Workspace/src/kdeconnect-kde-26.08.3 (the
-26.04.3 patch applied without changes).
-Applies with -p1 after kdeconnect-26.08.3-tcp-keepalive.patch.
+26.12 no longer offers a reused LAN link again when a device reconnects;
+it reports the device info instead (LinkProvider::deviceInfoUpdated). The
+daemon now emits Device::linksChanged there too, so the plugin still asks
+the phone again after a reconnection (test adapted).
 
-diff --git a/core/backends/loopback/loopbackdevicelink.cpp b/core/backends/loopback/loopbackdevicelink.cpp
-index 1c5d1138e..0e57cb5cf 100644
---- a/core/backends/loopback/loopbackdevicelink.cpp
-+++ b/core/backends/loopback/loopbackdevicelink.cpp
-@@ -33,7 +33,9 @@ bool LoopbackDeviceLink::sendPacket(NetworkPacket &input)
- 
- DeviceInfo LoopbackDeviceLink::deviceInfo() const
- {
--    return KdeConnectConfig::instance().deviceInfo();
-+    DeviceInfo deviceInfo = KdeConnectConfig::instance().deviceInfo();
-+    deviceInfo.incomingCapabilities.swap(deviceInfo.outgoingCapabilities);
-+    return deviceInfo;
+Generated with: git diff on an unpacked kdeconnect-kde-26.12.0.tar.xz
+(rebase of the 26.08.3 patch: tests/CMakeLists.txt context, link reuse).
+Applies with -p1 to kdeconnect-kde-26.12.0.tar.xz.
+
+diff --git a/core/daemon.cpp b/core/daemon.cpp
+index e89b1cb..f5b8b06 100644
+--- a/core/daemon.cpp
++++ b/core/daemon.cpp
+@@ -267,6 +267,9 @@ void Daemon::onDeviceInfoUpdated(const DeviceInfo &deviceInfo)
+         return;
+     }
+     device->updateDeviceInfo(deviceInfo);
++    // The LAN backend reuses its link for a new connection and only reports the
++    // device info again: its address may have changed and the other side starts afresh.
++    Q_EMIT device->linksChanged();
  }
  
- #include "moc_loopbackdevicelink.cpp"
+ void Daemon::onDeviceStatusChanged()
 diff --git a/core/device.cpp b/core/device.cpp
-index e502be9ae..4f452e13a 100644
+index 99ba235..d220afd 100644
 --- a/core/device.cpp
 +++ b/core/device.cpp
-@@ -286,6 +286,9 @@ void Device::pairingHandler_unpaired()
+@@ -295,6 +295,9 @@ void Device::pairingHandler_unpaired()
  void Device::addLink(DeviceLink *link)
  {
      if (d->m_deviceLinks.contains(link)) {
@@ -38,7 +41,7 @@ index e502be9ae..4f452e13a 100644
      }
  
 diff --git a/plugins/CMakeLists.txt b/plugins/CMakeLists.txt
-index 6e1135089..fa2f80a56 100644
+index 0afd522..03e6007 100644
 --- a/plugins/CMakeLists.txt
 +++ b/plugins/CMakeLists.txt
 @@ -1,6 +1,7 @@
@@ -51,7 +54,7 @@ index 6e1135089..fa2f80a56 100644
  add_subdirectory(remotecontrol)
 diff --git a/plugins/geolocation/CMakeLists.txt b/plugins/geolocation/CMakeLists.txt
 new file mode 100644
-index 000000000..b99c61e1c
+index 0000000..b99c61e
 --- /dev/null
 +++ b/plugins/geolocation/CMakeLists.txt
 @@ -0,0 +1,14 @@
@@ -71,7 +74,7 @@ index 000000000..b99c61e1c
 +install(FILES kdeconnect_geolocation_config.qml DESTINATION ${KDE_INSTALL_DATADIR}/kdeconnect)
 diff --git a/plugins/geolocation/README b/plugins/geolocation/README
 new file mode 100644
-index 000000000..05006af00
+index 0000000..05006af
 --- /dev/null
 +++ b/plugins/geolocation/README
 @@ -0,0 +1,31 @@
@@ -108,7 +111,7 @@ index 000000000..05006af00
 +OpenCPN, Navit) work the same way.
 diff --git a/plugins/geolocation/demandtracker.cpp b/plugins/geolocation/demandtracker.cpp
 new file mode 100644
-index 000000000..44afcddff
+index 0000000..44afcdd
 --- /dev/null
 +++ b/plugins/geolocation/demandtracker.cpp
 @@ -0,0 +1,73 @@
@@ -187,7 +190,7 @@ index 000000000..44afcddff
 +#include "moc_demandtracker.cpp"
 diff --git a/plugins/geolocation/demandtracker.h b/plugins/geolocation/demandtracker.h
 new file mode 100644
-index 000000000..4493d61ac
+index 0000000..4493d61
 --- /dev/null
 +++ b/plugins/geolocation/demandtracker.h
 @@ -0,0 +1,43 @@
@@ -236,7 +239,7 @@ index 000000000..4493d61ac
 +};
 diff --git a/plugins/geolocation/geofix.h b/plugins/geolocation/geofix.h
 new file mode 100644
-index 000000000..4b6cc45c7
+index 0000000..4b6cc45
 --- /dev/null
 +++ b/plugins/geolocation/geofix.h
 @@ -0,0 +1,20 @@
@@ -262,7 +265,7 @@ index 000000000..4b6cc45c7
 +};
 diff --git a/plugins/geolocation/geolocationplugin.cpp b/plugins/geolocation/geolocationplugin.cpp
 new file mode 100644
-index 000000000..c0b0723c2
+index 0000000..c0b0723
 --- /dev/null
 +++ b/plugins/geolocation/geolocationplugin.cpp
 @@ -0,0 +1,198 @@
@@ -466,7 +469,7 @@ index 000000000..c0b0723c2
 +#include "moc_geolocationplugin.cpp"
 diff --git a/plugins/geolocation/geolocationplugin.h b/plugins/geolocation/geolocationplugin.h
 new file mode 100644
-index 000000000..72fee31c1
+index 0000000..72fee31
 --- /dev/null
 +++ b/plugins/geolocation/geolocationplugin.h
 @@ -0,0 +1,81 @@
@@ -553,7 +556,7 @@ index 000000000..72fee31c1
 +};
 diff --git a/plugins/geolocation/geolocationpluginfactory.cpp b/plugins/geolocation/geolocationpluginfactory.cpp
 new file mode 100644
-index 000000000..d4e0462c3
+index 0000000..d4e0462
 --- /dev/null
 +++ b/plugins/geolocation/geolocationpluginfactory.cpp
 @@ -0,0 +1,13 @@
@@ -572,7 +575,7 @@ index 000000000..d4e0462c3
 +#include "geolocationpluginfactory.moc"
 diff --git a/plugins/geolocation/kdeconnect_geolocation.json b/plugins/geolocation/kdeconnect_geolocation.json
 new file mode 100644
-index 000000000..14b275bbb
+index 0000000..14b275b
 --- /dev/null
 +++ b/plugins/geolocation/kdeconnect_geolocation.json
 @@ -0,0 +1,22 @@
@@ -600,7 +603,7 @@ index 000000000..14b275bbb
 +}
 diff --git a/plugins/geolocation/kdeconnect_geolocation_config.qml b/plugins/geolocation/kdeconnect_geolocation_config.qml
 new file mode 100644
-index 000000000..8dd1eb5a4
+index 0000000..8dd1eb5
 --- /dev/null
 +++ b/plugins/geolocation/kdeconnect_geolocation_config.qml
 @@ -0,0 +1,80 @@
@@ -686,7 +689,7 @@ index 000000000..8dd1eb5a4
 +}
 diff --git a/plugins/geolocation/nmea.cpp b/plugins/geolocation/nmea.cpp
 new file mode 100644
-index 000000000..692c2f853
+index 0000000..692c2f8
 --- /dev/null
 +++ b/plugins/geolocation/nmea.cpp
 @@ -0,0 +1,127 @@
@@ -819,7 +822,7 @@ index 000000000..692c2f853
 +}
 diff --git a/plugins/geolocation/nmea.h b/plugins/geolocation/nmea.h
 new file mode 100644
-index 000000000..7333da39a
+index 0000000..7333da3
 --- /dev/null
 +++ b/plugins/geolocation/nmea.h
 @@ -0,0 +1,27 @@
@@ -852,7 +855,7 @@ index 000000000..7333da39a
 +}
 diff --git a/plugins/geolocation/nmeaserver.cpp b/plugins/geolocation/nmeaserver.cpp
 new file mode 100644
-index 000000000..b47aeb8d2
+index 0000000..b47aeb8
 --- /dev/null
 +++ b/plugins/geolocation/nmeaserver.cpp
 @@ -0,0 +1,108 @@
@@ -966,7 +969,7 @@ index 000000000..b47aeb8d2
 +#include "moc_nmeaserver.cpp"
 diff --git a/plugins/geolocation/nmeaserver.h b/plugins/geolocation/nmeaserver.h
 new file mode 100644
-index 000000000..c1bf18445
+index 0000000..c1bf184
 --- /dev/null
 +++ b/plugins/geolocation/nmeaserver.h
 @@ -0,0 +1,47 @@
@@ -1018,10 +1021,10 @@ index 000000000..c1bf18445
 +    QList<QTcpSocket *> m_clients;
 +};
 diff --git a/plugins/kdeconnect.notifyrc b/plugins/kdeconnect.notifyrc
-index f0e5607fa..977ad0c61 100644
+index aac3cd9..747ccf1 100644
 --- a/plugins/kdeconnect.notifyrc
 +++ b/plugins/kdeconnect.notifyrc
-@@ -1164,3 +1164,8 @@ Name[uk]=Помилка
+@@ -1201,3 +1201,8 @@ Name[uk]=Помилка
  Name[zh_CN]=错误
  Name[zh_TW]=錯誤
  Action=Popup
@@ -1031,17 +1034,20 @@ index f0e5607fa..977ad0c61 100644
 +Comment=The location of a device could not be offered to applications
 +Action=Popup
 diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
-index 3e3cf8fd1..d566b41fe 100644
+index f3ab3ac..4c3cd90 100644
 --- a/tests/CMakeLists.txt
 +++ b/tests/CMakeLists.txt
-@@ -25,3 +25,4 @@ ecm_add_test(smshelpertest.cpp LINK_LIBRARIES ${kdeconnect_libraries})
+@@ -27,6 +27,7 @@ ecm_add_test(lanipv6test.cpp LINK_LIBRARIES ${kdeconnect_libraries})
  if (WIN32 OR APPLE)
      ecm_add_test(mdnstest.cpp LINK_LIBRARIES ${kdeconnect_libraries})
  endif()
 +add_subdirectory(geolocation)
+ 
+ # Do not touch the clipboard of the running session (and avoid a KSystemClipboard deadlock on exit under Wayland)
+ set_tests_properties(notificationstest pluginloadtest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 diff --git a/tests/geolocation/CMakeLists.txt b/tests/geolocation/CMakeLists.txt
 new file mode 100644
-index 000000000..9ce79ae28
+index 0000000..9ce79ae
 --- /dev/null
 +++ b/tests/geolocation/CMakeLists.txt
 @@ -0,0 +1,22 @@
@@ -1069,7 +1075,7 @@ index 000000000..9ce79ae28
 +target_include_directories(geolocationplugintest PRIVATE ${CMAKE_SOURCE_DIR}/tests)
 diff --git a/tests/geolocation/demandtrackertest.cpp b/tests/geolocation/demandtrackertest.cpp
 new file mode 100644
-index 000000000..8bbb13eeb
+index 0000000..8bbb13e
 --- /dev/null
 +++ b/tests/geolocation/demandtrackertest.cpp
 @@ -0,0 +1,134 @@
@@ -1209,10 +1215,10 @@ index 000000000..8bbb13eeb
 +#include "demandtrackertest.moc"
 diff --git a/tests/geolocation/geolocationplugintest.cpp b/tests/geolocation/geolocationplugintest.cpp
 new file mode 100644
-index 000000000..588131267
+index 0000000..8164578
 --- /dev/null
 +++ b/tests/geolocation/geolocationplugintest.cpp
-@@ -0,0 +1,493 @@
+@@ -0,0 +1,496 @@
 +/**
 + * SPDX-FileCopyrightText: 2026 Gert Pellin <gert@pellin.be>
 + *
@@ -1555,8 +1561,9 @@ index 000000000..588131267
 +    }
 +
 +    // The LAN backend does not create a new link when a device connects again:
-+    // it gives the existing link the new socket and offers it again. The
-+    // device has to signal that as well.
++    // it gives the existing link the new socket and reports the device info
++    // again (LinkProvider::deviceInfoUpdated). A backend may also offer an
++    // existing link again. The device has to signal both.
 +    void reconnectionOverAnExistingLinkSignalsLinksChanged()
 +    {
 +        // In test mode the only backend is the loopback one, which connects
@@ -1565,15 +1572,17 @@ index 000000000..588131267
 +        LinkProvider *loopback = *m_daemon->getLinkProviders().cbegin();
 +        Device *self = m_daemon->getDevice(KdeConnectConfig::instance().deviceId());
 +        QVERIFY(self);
-+        QSignalSpy connections(loopback, &LinkProvider::onConnectionReceived);
++        QSignalSpy connections(loopback, &LinkProvider::connectionReceived);
 +        loopback->onNetworkChange(); // a new link, the daemon adds it to self
 +        QCOMPARE(connections.size(), 1);
 +        auto *link = static_cast<DeviceLink *>(connections.at(0).at(0).value<QObject *>());
 +        QVERIFY(link);
 +
 +        QSignalSpy linksChanged(self, &Device::linksChanged);
-+        self->addLink(link); // what the daemon does when that link is offered again
++        Q_EMIT loopback->deviceInfoUpdated(link->deviceInfo()); // what the LAN backend does on a reconnection
 +        QCOMPARE(linksChanged.size(), 1);
++        self->addLink(link); // what the daemon does when that link is offered again
++        QCOMPARE(linksChanged.size(), 2);
 +    }
 +
 +    void disablingClosesServerAndPortChangeRelistens()
@@ -1708,7 +1717,7 @@ index 000000000..588131267
 +#include "geolocationplugintest.moc"
 diff --git a/tests/geolocation/nmeaservertest.cpp b/tests/geolocation/nmeaservertest.cpp
 new file mode 100644
-index 000000000..37b8c29ce
+index 0000000..37b8c29
 --- /dev/null
 +++ b/tests/geolocation/nmeaservertest.cpp
 @@ -0,0 +1,192 @@
@@ -1906,7 +1915,7 @@ index 000000000..37b8c29ce
 +#include "nmeaservertest.moc"
 diff --git a/tests/geolocation/nmeatest.cpp b/tests/geolocation/nmeatest.cpp
 new file mode 100644
-index 000000000..be19f1ac3
+index 0000000..be19f1a
 --- /dev/null
 +++ b/tests/geolocation/nmeatest.cpp
 @@ -0,0 +1,264 @@
@@ -2175,7 +2184,7 @@ index 000000000..be19f1ac3
 +QTEST_GUILESS_MAIN(NmeaTest)
 +#include "nmeatest.moc"
 diff --git a/tests/pluginloadtest.cpp b/tests/pluginloadtest.cpp
-index 67b7d7d8c..6584a683e 100644
+index 67b7d7d..6584a68 100644
 --- a/tests/pluginloadtest.cpp
 +++ b/tests/pluginloadtest.cpp
 @@ -64,6 +64,7 @@ private Q_SLOTS:

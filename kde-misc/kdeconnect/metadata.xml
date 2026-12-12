@@ -6,13 +6,12 @@
 		<name>Gert Pellin</name>
 	</maintainer>
 	<longdescription>
-		The ::gentoo ebuild with three additions: the geolocation plugin
+		The ::gentoo ebuild with two additions: the geolocation plugin
 		(receives the phone's location, kdeconnect-android MR !529, and offers
-		it as NMEA on localhost and on D-Bus); remote connect (custom devices
-		by IP address or host name, e.g. over Tailscale, retried with backoff
-		while a paired device is unreachable, dead links dropped after 60 s,
-		a settings section in the app); and the upstream TCP keepalive tuning
-		from master. Dropped again once upstream has all three.
+		it as NMEA on localhost and on D-Bus); and remote connect (custom
+		devices by IP address or host name, e.g. over Tailscale, retried with
+		backoff while a paired device is unreachable, a settings section in the
+		app). Dropped again once upstream has both.
 	</longdescription>
 	<upstream>
 		<bugs-to>https://bugs.kde.org/enter_bug.cgi?product=kdeconnect</bugs-to>
@@ -20,6 +19,7 @@
 		<remote-id type="kde-invent">network/kdeconnect-kde</remote-id>
 	</upstream>
 	<use>
+		<flag name="digitizer">Enable plugin that allows to use devices as pressure-sensitive drawing tablets</flag>
 		<flag name="pulseaudio">Enable system volume control plugin using <pkg>media-libs/libpulse</pkg></flag>
 		<flag name="telephony">Enable telephony plugin using <pkg>kde-frameworks/modemmanager-qt</pkg></flag>
 		<flag name="X">Enable remote input mousepad/shareinputdevices plugins relying on X11 libs</flag>
