@@ -129,7 +129,7 @@ same version (`~app-text/mupdf-${PV}`). Always update `app-text/mupdf`,
 to that version in `package.accept_keywords` (e.g.
 `=app-text/mupdf-1.28.2* ~amd64`).
 PyMuPDF itself may be newer than MuPDF as long as it builds against it
-(PyMuPDF 2.1 needs MuPDF >= 1.28; its fixes that depend on MuPDF 1.28.5+
+(PyMuPDF 2.2 needs MuPDF >= 1.28; its fixes that depend on MuPDF 1.28.5+
 only arrive once `::gentoo` bumps `app-text/mupdf`).
 
 ### Stremio — `media-video/stremio`
@@ -246,7 +246,9 @@ Full explanation, diagnosis, configuration and a non-Gentoo version:
 
 ### QMapShack with surfaces, way types and POI v3/v4 — `sci-geosciences/qmapshack`
 
-`1.21.1-r101` is the `::gentoo` ebuild plus a patch set that shows, for every track,
+`1.23.0-r100` is the `::gentoo` 1.22.0 ebuild bumped to the latest release, with
+`USE=test` for the unit tests. The features below were carried here as patches
+up to `1.21.1-r101` and are upstream since 1.22.0. QMapShack shows, for every track,
 the share of paved / semi-paved / unpaved / unknown surface and of the way types
 (path, track, road, …) in the track's Info tab, Komoot-style, and can colour a
 track by surface or way type (Style tab). The data comes from a *surface
@@ -259,16 +261,16 @@ qms_surfacedb --name Belgium belgium-latest.osm.pbf ~/QMapShackData/Surface/Belg
 ```
 
 Databases live in `Surface/` next to the first Routino directory unless another
-directory is chosen in the tool. No new library is needed (own PBF reader); the
-patches add Qt Concurrent and, with `USE=test`, QtTest unit tests.
+directory is chosen in the tool. No new library is needed (own PBF reader); it
+needs Qt Concurrent and, with `USE=test`, QtTest.
 
-A further patch reads Mapsforge POI files of version 3 and 4 (OpenAndroMaps'
-current `.poi` files); stock QMapShack only accepts version 2. Version 3 has no
+It also reads Mapsforge POI files of version 3 and 4 (OpenAndroMaps'
+current `.poi` files); before 1.22.0 only version 2 was accepted. Version 3 has no
 R-tree, so it is read per visible row segment for all checked categories at once
-(±0.4 s around Durbuy against 0.2–0.3 s for v2/v4). Both are offered upstream:
+(±0.4 s around Durbuy against 0.2–0.3 s for v2/v4). Upstream:
 [Maproom/qmapshack#1282](https://github.com/Maproom/qmapshack/pull/1282) (surfaces, QMS-1280) and
-[#1283](https://github.com/Maproom/qmapshack/pull/1283) (POI v3/v4, QMS-1281); the revision is
-dropped once a release has them.
+[#1283](https://github.com/Maproom/qmapshack/pull/1283) (POI v3/v4, QMS-1281), both merged. The
+package goes back to `::gentoo` once that has 1.23.0 with the test support.
 
 ### KDE Connect with location sharing and remote connect — `kde-misc/kdeconnect`
 
@@ -304,9 +306,9 @@ sends its discovery packet to them on start and on network changes, right away
 when a connection drops, and then again while a paired device is unreachable
 (after one minute, backing off to every 15 minutes), so the phone reconnects
 over the VPN by itself after it left the home Wi-Fi. A connection that stops
-acknowledging data is dropped after 60 s instead of hanging for many minutes.
-Also included: upstream 51dfea90b from master (TCP keepalive on macOS; the
-Linux keepalive tuning 31c755d22 is part of 26.08 itself).
+acknowledging data is dropped after 60 s instead of hanging for many minutes
+(this timeout and the TCP keepalive tuning are upstream since 26.12, MR !1029
+and 51dfea90b; the patch no longer carries them).
 
 ### Adobe Creative Cloud apps — `app-emulation/adobewine` and `app-emulation/wine-adobe`
 
@@ -314,12 +316,12 @@ Photoshop, Illustrator, Premiere Pro, Audition, Media Encoder and more under
 Wine, packaged from [LinDobe](https://github.com/le-birnes/LinDobe) (called
 AdobeWine until 0.5.4; the command and paths are still `adobewine`):
 
-- **`wine-adobe`** (11.20) — Wine with the LinDobe 0.6.3 patch set, installed
+- **`wine-adobe`** (11.20) — Wine with the LinDobe 0.7.7 patch set, installed
   next to other Wine versions in `/usr/lib/wine-adobe-11.20`. One local patch
   on top draws layered child windows over `UpdateLayeredWindow` windows
   (Photoshop's contextual task bar); fully opaque ones are left to LinDobe's
   own patch 0142.
-- **`adobewine`** (0.6.3) — the `adobewine` command. It creates a per-user
+- **`adobewine`** (0.7.7) — the `adobewine` command. It creates a per-user
   prefix in `~/.local/share/adobewine/prefix` (DXVK, vkd3d-proton behind
   LinDobe's D3D12 shim, fonts, registry settings), starts the apps and adds
   them to the menu. DXVK, vkd3d-proton, nvidia-libs, wine-gecko and wine-mono
@@ -388,7 +390,7 @@ These packages are the `::gentoo` 6.8.2 ebuilds with one patch each:
 Install both together (plasma-desktop needs the patched KWin at build time),
 then log out and in again. Not part of KDE; dropped again if KWin gains this
 itself. Back to `::gentoo`:
-`emerge --oneshot =kde-plasma/kwin-6.8.3 =kde-plasma/plasma-desktop-6.8.3`.
+`emerge --oneshot =kde-plasma/kwin-6.8.4 =kde-plasma/plasma-desktop-6.8.4`.
 
 ### The storytold Crafting Apps — `*craft-bin`
 
@@ -463,9 +465,9 @@ device, e.g. `usermod -aG dialout <user>`.
 
 | Package | Version | Description | License | Notes |
 |---|---|---|---|---|
-| `app-emulation/adobewine` | 0.6.3 | LinDobe (formerly AdobeWine): prefix setup and launcher for Adobe Creative Cloud apps | LGPL-2.1+, ZLIB, MIT | upstream scripts (PR 3–7 merged in 0.2.x); stock DXVK 3.1.1, vkd3d-proton 3.0.1, nvidia-libs 1.0.2 (upstream's patched GPU builds are not built) |
-| `app-emulation/wine-adobe` | 11.20-r1 | Wine with the LinDobe patch set (0.6.1) | LGPL-2.1+ | slotted; adobewine needs it with USE `gecko mono vulkan wow64`; plus a local layered-child-window patch |
-| `app-misc/claude-desktop-bin` | 5.11492.5 | Claude Desktop (official Linux build) | all-rights-reserved | USE=cowork pulls in QEMU |
+| `app-emulation/adobewine` | 0.7.7 | LinDobe (formerly AdobeWine): prefix setup and launcher for Adobe Creative Cloud apps | LGPL-2.1+, ZLIB, MIT | upstream scripts (PR 3–7 merged in 0.2.x); stock DXVK 3.1.1, vkd3d-proton 3.0.1, nvidia-libs 1.0.2 (upstream's patched GPU builds are not built) |
+| `app-emulation/wine-adobe` | 11.20-r2 | Wine with the LinDobe patch set (0.7.7) | LGPL-2.1+ | slotted; adobewine needs it with USE `gecko mono vulkan wow64`; plus a local layered-child-window patch |
+| `app-misc/claude-desktop-bin` | 19.9903.1 | Claude Desktop (official Linux build) | all-rights-reserved | USE=cowork pulls in QEMU |
 | `app-misc/garmin-express-bin` | 7.13.1.0 | Garmin Express (device updates and sync), Windows build via Wine | all-rights-reserved | pinned to 7.13 (newer versions can't see devices under Wine); Edge 530 tested with wine-vanilla-11.0 |
 | `app-accessibility/wispr-flow-bin` | 1.6.1337 | Wispr Flow voice dictation (unofficial Linux port) | all-rights-reserved, Unlicense | helper 0.1.4 built from source; Electron 44 instead of the bundled 42 |
 | `app-office/deckcraft` | 0.20.0 | DeckCraft built from source (cargo, crate tarball) | MIT or Apache-2.0 (+ crate licences) | blocks deckcraft-bin; USE=cjk, pipewire |
@@ -476,20 +478,20 @@ device, e.g. `usermod -aG dialout <user>`.
 | `app-office/wordcraft-bin` | 0.21.0 | WordCraft word processor with .docx support (Rust, wgpu) | MIT or Apache-2.0, OFL-1.1 | upstream Linux tarball; early alpha |
 | `app-text/pdfcraft` | 0.21.1 | PdfCraft built from source (cargo, crate tarball) | MIT or Apache-2.0 (+ crate licences) | blocks pdfcraft-bin; USE=mcp |
 | `app-text/pdfcraft-bin` | 0.23.2 | PdfCraft PDF reader and editor (Rust, wgpu); renamed from PrintCraft | MIT or Apache-2.0 | upstream Linux tarball (storytold/pdfcraft); early alpha |
-| `dev-util/claude-code` | 2.1.329 | Claude Code CLI | all-rights-reserved | bump of the `::gentoo` ebuild (latest channel); drop this package once `::gentoo` catches up |
-| `dev-util/opencode-bin` | 2.3.2 | OpenCode coding agent (CLI/TUI/web), prebuilt Linux binary | MIT | copy from `::guru`; bumped to the current release |
+| `dev-util/claude-code` | 2.1.332 | Claude Code CLI | all-rights-reserved | bump of the `::gentoo` ebuild (latest channel); drop this package once `::gentoo` catches up |
+| `dev-util/opencode-bin` | 2.5.1 | OpenCode coding agent (CLI/TUI/web), prebuilt Linux binary | MIT | copy from `::guru`; bumped to the current release |
 | `dev-lang/bun-bin` | 1.4.5 | Bun JavaScript runtime | MIT | copy from `::guru`; used by Claude Code channel plugins |
 | `dev-libs/libpresage` | 0.9.1 | Intelligent predictive text entry | GPL-3 | |
-| `dev-python/PyMuPDF` | 2.1 | Python library for PDF manipulation | AGPL-3 | rayforge dependency; builds the classic `pymupdf-lite` (no layout/4llm) against the system MuPDF 1.28.2 (upstream targets 1.28.6) |
-| `dev-python/anthropic` | 2.12.0 | Claude API client library | MIT BSD | based on the `::guru` 0.116.0 ebuild; 2.x is built on `httpx2` and vendors `httpx_aiohttp`; the mock-server spec ships in the tarball (`STAINLESS_SPEC_FILE`) |
+| `dev-python/PyMuPDF` | 2.2 | Python library for PDF manipulation | AGPL-3 | rayforge dependency; builds the classic `pymupdf-lite` (no layout/4llm) against the system MuPDF 1.28.2 (upstream targets 1.28.6) |
+| `dev-python/anthropic` | 2.20.0 | Claude API client library | Apache-2.0 MIT BSD | based on the `::guru` 0.116.0 ebuild; 2.x is built on `httpx2` and vendors `httpx_aiohttp`; the mock-server spec ships in the tarball (`STAINLESS_SPEC_FILE`) |
 | `dev-python/asyncudp` | 0.11.0 | High-level asyncio UDP sockets | MIT | rayforge dependency |
 | `dev-python/ezdxf` | 1.4.5 | Create and modify DXF drawings | MIT | copy from `::guru`; rayforge dependency |
 | `dev-python/http-snapshot` | 0.1.9 | HTTP snapshot testing | MIT | copy from `::guru`; anthropic test dependency |
-| `dev-python/httpx-aiohttp` | 0.2.0 | aiohttp transport for httpx | BSD | copy from `::guru`; no longer used by anthropic >= 1.0 (vendored there) |
+| `dev-python/httpx-aiohttp` | 0.3.0 | aiohttp transport for httpx | BSD | copy from `::guru`; no longer used by anthropic >= 1.0 (vendored there) |
 | `dev-python/jiter` | 0.19.0 | Fast iterable JSON parser (Rust) | MIT | anthropic dependency; `CRATES` generated with `pycargoebuild` (fetched from crates.io) |
 | `dev-python/mupdf` | 1.28.2 | Python bindings for MuPDF | AGPL-3 | PyMuPDF dependency; needs the same `app-text/mupdf` version |
 | `dev-python/pipcl` | 13 | Build helper for MuPDF/PyMuPDF | AGPL-3 | PyMuPDF dependency |
-| `dev-python/playwright` | 1.65.2 | Browser automation (bundled node driver) | Apache-2.0 | browsers live in `~/.cache/ms-playwright`; no longer needs pyee since 1.65 |
+| `dev-python/playwright` | 1.66.0 | Browser automation (bundled node driver) | Apache-2.0 | browsers live in `~/.cache/ms-playwright`; no longer needs pyee since 1.65 |
 | `dev-python/py-slvs` | 1.0.6 | Python binding for the SolveSpace constraint solver | GPL-3 | |
 | `dev-python/pymupdf-fonts` | 1.0.5 | Optional fonts for PyMuPDF | OFL-1.1 | PyMuPDF dependency |
 | `dev-python/pyee` | 16.1.0 | Port of node's EventEmitter | MIT | was a playwright dependency up to 1.64 |
@@ -499,18 +501,18 @@ device, e.g. `usermod -aG dialout <user>`.
 | `dev-python/raydriver` | 1.3.2 | Machine drivers for rayforge (Rust + Python) | MIT | rayforge dependency |
 | `dev-python/raygeo` | 1.76.0 | 2D/3D geometry for CAD/CAM (Rust + Python) | MIT | rayforge dependency |
 | `dev-python/ruida-pa` | 0.24.0 | Ruida protocol analyzer and driver | MIT | rayforge dependency; bokeh/textual optional |
-| `dev-python/standardwebhooks` | 1.3.0 | Standard Webhooks reference library | MIT | anthropic test dependency; hatchling backend since 1.1.0 |
+| `dev-python/standardwebhooks` | 1.4.2 | Standard Webhooks reference library | MIT | anthropic test dependency; hatchling backend since 1.1.0 |
 | `dev-python/svgelements` | 1.9.6-r1 | SVG parser | MIT | copy from `::guru`; rayforge dependency |
 | `dev-python/vtracer` | 0.6.15 | Raster to vector tracing (Rust + Python) | MIT | rayforge dependency |
-| `kde-misc/kdeconnect` | 26.08.3-r100 | KDE Connect with the geolocation plugin (phone location as NMEA on localhost and on D-Bus) and remote connect (custom devices by host name, retry with backoff, dead-link timeout, settings UI) | GPL-2+ | `::gentoo` ebuild + patches; geolocation needs kdeconnect-android MR !529 on the phone; dropped once upstream merges |
+| `kde-misc/kdeconnect` | 26.12.0-r100 | KDE Connect with the geolocation plugin (phone location as NMEA on localhost and on D-Bus) and remote connect (custom devices by host name, retry with backoff, settings UI) | GPL-2+ | `::gentoo` ebuild + patches; geolocation needs kdeconnect-android MR !529 on the phone; dropped once upstream merges |
 | `media-fonts/selawik` | 1.01 | Microsoft's open, metric-compatible fallback for Segoe UI | OFL-1.1 | used by adobewine when no Windows fonts are given |
-| `media-gfx/bambu-suite-bin` | 01.06.00.00 | Bambu Suite (H2D/H2C laser and cutter), Windows build via Wine | all-rights-reserved | |
+| `media-gfx/bambu-suite-bin` | 01.06.01.01 | Bambu Suite (H2D/H2C laser and cutter), Windows build via Wine | all-rights-reserved | |
 | `media-gfx/cadcraft` | 0.21.0 | CADCraft built from source (cargo, crate tarball) | MIT or Apache-2.0 (+ crate licences) | blocks cadcraft-bin |
 | `media-gfx/cadcraft-bin` | 0.21.0 | CADCraft 2D drafting (Rust, wgpu) | MIT or Apache-2.0 | upstream Linux tarball (ships no icon); early alpha |
 | `media-gfx/designcraft` | 0.22.0 | DesignCraft built from source (cargo, crate tarball) | MIT or Apache-2.0 (+ crate licences) | blocks designcraft-bin |
 | `media-gfx/designcraft-bin` | 0.22.0 | DesignCraft page layout for print and screen (Rust, wgpu) | MIT or Apache-2.0 | upstream Linux tarball; early alpha |
 | `media-gfx/lightburn-bin` | 1.7.08 | LightBurn, last native Linux release | all-rights-reserved | |
-| `media-gfx/lightburn-wine` | 2.2.01 | LightBurn, Windows build via Wine | all-rights-reserved, GPL-2 (stub DLL) | no camera support; 2.1.04 kept as fallback for licenses whose update period ends before 2.2 |
+| `media-gfx/lightburn-wine` | 2.2.02 | LightBurn, Windows build via Wine | all-rights-reserved, GPL-2 (stub DLL) | no camera support; 2.1.04 kept as fallback for licenses whose update period ends before 2.2 |
 | `media-gfx/lightcraft` | 0.22.0 | LightCraft built from source (cargo, crate tarball) | MIT or Apache-2.0 (+ crate licences) | blocks lightcraft-bin; USE=avif, jpegxl |
 | `media-gfx/lightcraft-bin` | 0.22.0 | LightCraft photo library and raw developer (Rust, wgpu) | MIT or Apache-2.0 | upstream Linux tarball; first start creates `~/Pictures/LightCraft Library`; early alpha |
 | `media-gfx/orcaslicer-bin` | 2.5.3 | OrcaSlicer, G-code generator for 3D printers | AGPL-3, LGPL-2.1+, OFL-1.1, PSF-2 | copy from `::guru`, bumped; official AppImage unpacked with 7z; USE=wondermaker adds the profiles from Wonderprint-Orca 2.3.2 (Windows installer) |
@@ -527,11 +529,11 @@ device, e.g. `usermod -aG dialout <user>`.
 | `media-video/effectcraft-bin` | 0.26.0 | EffectCraft motion graphics and visual effects (Rust, wgpu) | MIT or Apache-2.0 | upstream Linux tarball; USE=pipewire (default) forces `media-video/pipewire[pipewire-alsa]`; early alpha |
 | `media-video/filmcraft` | 0.21.1 | FilmCraft built from source (cargo, crate tarball) | MIT or Apache-2.0 (+ crate licences) | blocks filmcraft-bin; USE=pipewire, whisper |
 | `media-video/filmcraft-bin` | 0.21.1 | FilmCraft video editor (Rust, wgpu) | MIT or Apache-2.0 | upstream Linux tarball; USE=pipewire (default) forces `media-video/pipewire[pipewire-alsa]` so ALSA playback reaches PipeWire |
-| `media-video/stremio` | 1.3.0 | Stremio (GTK 4 / WebKitGTK shell) | GPL-3 | patched to build against stable GTK |
+| `media-video/stremio` | 1.3.1 | Stremio (GTK 4 / WebKitGTK shell) | GPL-3 | patched to build against stable GTK |
 | `sci-geosciences/map-update` | 1.2 | Keep offline maps (Garmin .img) up to date in QMapShack and on Garmin devices | GPL-2 | Python script + systemd user timer |
-| `sci-geosciences/qmapshack` | 1.21.1-r101 | QMapShack with surface and way-type analysis of tracks (surface database from OSM extracts, `qms_surfacedb`) and Mapsforge POI v3/v4 | GPL-3+ | `::gentoo` ebuild + 4 patches; test fixture in `files/`; dropped once upstream has it |
-| `kde-plasma/kwin` | 6.8.3-r100 | KWin with touch screen edge rejection | GPL-2+ | `::gentoo` ebuild + patch; install with plasma-desktop |
-| `kde-plasma/plasma-desktop` | 6.8.3-r100 | Plasma desktop with the edge rejection setting in the Touchscreen KCM | GPL-2+ | `::gentoo` ebuild + patch; needs kwin-6.8.3-r100 |
+| `sci-geosciences/qmapshack` | 1.23.0-r100 | QMapShack with surface and way-type analysis of tracks (surface database from OSM extracts, `qms_surfacedb`) and Mapsforge POI v3/v4 | GPL-3+ | `::gentoo` 1.22.0 ebuild bumped to 1.23.0, plus USE=test; the former patches are upstream since 1.22.0 |
+| `kde-plasma/kwin` | 6.8.4-r100 | KWin with touch screen edge rejection | GPL-2+ | `::gentoo` ebuild + patch; install with plasma-desktop |
+| `kde-plasma/plasma-desktop` | 6.8.4-r100 | Plasma desktop with the edge rejection setting in the Touchscreen KCM | GPL-2+ | `::gentoo` ebuild + patch; needs kwin-6.8.4-r100 |
 | `net-vpn/tailscale-lan-route` | 1.0 | Prefer directly connected networks over Tailscale subnet routes | GPL-2 | fixes LAN traffic going through a subnet router; [docs](docs/tailscale-lan-route.md) |
 
 All ebuilds use EAPI 8. `eclass/stainless-python.eclass` is a copy from
