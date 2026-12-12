@@ -6,6 +6,8 @@ EAPI=8
 inherit optfeature unpacker
 
 WINE_V=11.20
+# the wine-adobe revision that carries the patch set of this release
+WINE_R=r2
 DXVK_V=3.1.1
 VKD3D_V=3.0.1
 NVLIBS_V=1.0.2
@@ -28,7 +30,7 @@ KEYWORDS="-* ~amd64"
 RESTRICT="strip"
 
 RDEPEND="
-	~app-emulation/wine-adobe-${WINE_V}[gecko,mono,vulkan,wow64]
+	>=app-emulation/wine-adobe-${WINE_V}-${WINE_R}:${WINE_V}[gecko,mono,vulkan,wow64]
 	app-emulation/winetricks
 	app-arch/7zip
 	app-arch/cabextract
@@ -55,6 +57,8 @@ PATCHES=(
 src_prepare() {
 	default
 	sed -i -e "s/@WINE_V@/${WINE_V}/" bin/env.sh || die
+	# bytecode cache that slipped into the release tarball
+	rm -r hub/__pycache__ || die
 }
 
 src_compile() {
@@ -70,11 +74,15 @@ src_install() {
 
 	insinto ${dir}
 	doins -r config hub scripts shims tools patches VERSION
+	# Upstream moved to /opt/lindobe in 0.7; this package stays in
+	# /opt/adobewine, so menu entries written by 0.6 (which run
+	# /opt/adobewine/bin/adobewine) keep working.
 	exeinto ${dir}/bin
-	doexe bin/adobewine
+	doexe bin/lindobe
+	dosym lindobe ${dir}/bin/adobewine
 	insinto ${dir}/bin
-	doins bin/env.sh bin/app-catalog.sh
-	fperms +x ${dir}/hub/adobewine-hub
+	doins bin/env.sh bin/app-catalog.sh bin/sandbox-host.sh
+	fperms +x ${dir}/hub/lindobe-hub
 	local f
 	for f in scripts/*.sh scripts/*.py tools/*.sh tools/*.py; do
 		fperms +x ${dir}/${f}
@@ -88,19 +96,24 @@ src_install() {
 		"${WORKDIR}"/nvidia-libs-v${NVLIBS_V}
 	fperms +x ${dir}/deps/nvidia-libs-v${NVLIBS_V}/{setup_nvlibs,nvml_setup}.sh
 
-	dosym -r ${dir}/bin/adobewine /usr/bin/adobewine
+	dosym -r ${dir}/bin/lindobe /usr/bin/lindobe
+	# the command name of LinDobe 0.6 and earlier
+	dosym lindobe /usr/bin/adobewine
 	dodoc README.md CHANGELOG.md docs/*.md
 }
 
 pkg_postinst() {
 	elog "LinDobe (formerly AdobeWine) runs Adobe Creative Cloud apps with"
 	elog "app-emulation/wine-adobe. Everything per user lives in"
-	elog "\${XDG_DATA_HOME:-~/.local/share}/adobewine."
+	elog "\${XDG_DATA_HOME:-~/.local/share}/lindobe (0.6 and earlier used .../adobewine;"
+	elog "it is moved there on first start and a link is left behind)."
 	elog
-	elog "  adobewine setup [--windows-fonts DIR]   create the prefix (once)"
-	elog "  adobewine run <installer.exe>          e.g. the Creative Cloud installer"
-	elog "  adobewine launchers                    add installed apps to the menu"
-	elog "  adobewine photoshop | cc | off         start Photoshop / Creative Cloud, stop all"
+	elog "  lindobe setup [--windows-fonts DIR]   create the prefix (once)"
+	elog "  lindobe run <installer.exe>          e.g. the Creative Cloud installer"
+	elog "  lindobe launchers                    add installed apps to the menu"
+	elog "  lindobe photoshop | cc | off         start Photoshop / Creative Cloud, stop all"
+	elog
+	elog "The old command name 'adobewine' still works."
 	elog
 	elog "Adobe's UI needs Segoe UI. Pass the Fonts folder of a Windows installation"
 	elog "you own with --windows-fonts; without it, setup makes Segoe UI from Selawik."
@@ -109,9 +122,10 @@ pkg_postinst() {
 	elog "here; the stock DXVK ${DXVK_V} and vkd3d-proton ${VKD3D_V} are used."
 	if [[ -n ${REPLACING_VERSIONS} ]]; then
 		elog
-		elog "Upgrading: run 'adobewine setup' once more so existing prefixes get"
-		elog "the new Wine runtime and settings."
+		elog "Upgrading: run 'lindobe setup' once more so existing prefixes get"
+		elog "the new Wine runtime and settings, and 'lindobe launchers' to"
+		elog "rewrite the menu entries under the LinDobe names."
 	fi
-	optfeature "the LinDobe hub window (/opt/adobewine/hub/adobewine-hub)" \
+	optfeature "the LinDobe hub window (/opt/adobewine/hub/lindobe-hub)" \
 		"gui-libs/libadwaita dev-python/pygobject"
 }
