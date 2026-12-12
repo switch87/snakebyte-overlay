@@ -71,6 +71,7 @@ EPYTEST_DESELECT=(
 	tests/test_textbox.py::test_textbox3
 	tests/test_textextract.py::test_4180
 )
+EPYTEST_PLUGINS=()
 distutils_enable_tests pytest
 
 python_compile() {
@@ -82,7 +83,7 @@ python_compile() {
 	PYMUPDF_SETUP_MUPDF_THIRD=0 \
 	PYMUPDF_SETUP_MUPDF_REBUILD=0 \
 	PYMUPDF_INCLUDES="$(printf '%s:' ${_i[@]//-I})${EPREFIX}/usr/include" \
-	PYMUPDF_MUPDF_LIB="${EPREFIX}/usr" \
+	PYMUPDF_MUPDF_LIB="${EPREFIX}/usr/$(get_libdir)" \
 	LD="${CXX}" \
 		distutils-r1_python_compile
 }
