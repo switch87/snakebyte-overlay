@@ -1,8 +1,10 @@
 # Copyright 1999-2026 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
 
-# Copy of ::gentoo qmapshack-1.21.1-r1 with the surface analysis patches
-# (surfaces and way types of tracks from an OpenStreetMap surface database).
+# ::gentoo qmapshack-1.22.0 bumped to 1.23.0. The surface analysis and the
+# Mapsforge POI v3/v4 patches of 1.21.1-r101 are upstream since 1.22.0
+# (QMS-1280, QMS-1281); what stays is the unit test support and the Qt
+# Concurrent and SQLite plugin dependencies those features need.
 
 EAPI=8
 
@@ -43,20 +45,6 @@ RDEPEND="
 DEPEND="${RDEPEND}"
 BDEPEND="dev-qt/qttools:6[linguist]"
 
-PATCHES=(
-	"${FILESDIR}"/${P}-surface-01.patch
-	"${FILESDIR}"/${P}-surface-02.patch
-	"${FILESDIR}"/${P}-surface-03.patch
-	"${FILESDIR}"/${P}-poi-v3-v4.patch
-)
-
-src_prepare() {
-	cmake_src_prepare
-	# git format-patch leaves out binary files: the test fixture comes separately
-	cp "${FILESDIR}"/${PN}-surface-fixture.osm.pbf \
-		src/qmapshack/gis/trk/surface/test/data/fixture.osm.pbf || die
-}
-
 src_configure() {
 	grep -qe "ASMJIT_GIT_TAG.*${ASMJIT_GIT_TAG}" "${S}/CMakeLists.txt" || die
 	grep -qe "BLEND2D_GIT_TAG.*${BLEND2D_GIT_TAG}" "${S}/CMakeLists.txt" || die
@@ -71,7 +59,7 @@ src_configure() {
 }
 
 src_test() {
-	# test_SurfaceDurbuy needs OSM data from outside the source tree
+	# test_SurfaceDurbuy and test_CGarminImg need data from outside the source tree
 	local myctestargs=( -LE data )
 	cmake_src_test
 }

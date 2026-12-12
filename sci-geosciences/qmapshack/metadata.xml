@@ -6,10 +6,11 @@
     <name>Gert Pellin</name>
   </maintainer>
   <longdescription lang="en">
-  QMapShack with surface analysis: every track shows its surfaces and way
-  types (paved, semi-paved, unpaved; path, track, road, ...) from a surface
-  database built from an OpenStreetMap extract, and tracks can be colored
-  by surface. Otherwise identical to the ::gentoo package.
+  QMapShack ahead of ::gentoo: the latest release, with the surface and way
+  type analysis of tracks (qms_surfacedb) and Mapsforge POI v3/v4 support
+  that were first carried here as patches and are upstream since 1.22.0.
+  Adds USE=test for the unit tests. Otherwise identical to the ::gentoo
+  package.
   </longdescription>
   <upstream>
     <remote-id type="github">Maproom/qmapshack</remote-id>
