@@ -24,10 +24,6 @@
 		<flag name="cam">
 			Build the CAM module and workbench
 		</flag>
-		<flag name="cloud">
-			Build the Cloud workbench, to access cloud providers (mostly
-			Amazon S3).
-		</flag>
 		<flag name="designer">
 			Build and install the Qt designer plugin, so the FreeCAD widgets
 			can be used from within designer.
