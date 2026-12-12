@@ -1,5 +1,5 @@
 diff --git a/src/backends/libinput/CMakeLists.txt b/src/backends/libinput/CMakeLists.txt
-index 1a19d1cb23..9d76922a26 100644
+index 1a19d1c..9d76922 100644
 --- a/src/backends/libinput/CMakeLists.txt
 +++ b/src/backends/libinput/CMakeLists.txt
 @@ -21,5 +21,6 @@ target_sources(kwin PRIVATE
@@ -10,10 +10,10 @@ index 1a19d1cb23..9d76922a26 100644
  )
  target_link_libraries(kwin PRIVATE Libinput::Libinput)
 diff --git a/src/backends/libinput/connection.cpp b/src/backends/libinput/connection.cpp
-index 4966e7ce17..04c79eae84 100644
+index ba9dcb5..adbac22 100644
 --- a/src/backends/libinput/connection.cpp
 +++ b/src/backends/libinput/connection.cpp
-@@ -181,7 +181,7 @@ void Connection::handleEvent()
+@@ -190,7 +190,7 @@ void Connection::handleEvent()
          if (!event) {
              break;
          }
@@ -23,7 +23,7 @@ index 4966e7ce17..04c79eae84 100644
      if (wasEmpty && !m_eventQueue.empty()) {
          Q_EMIT eventsRead();
 diff --git a/src/backends/libinput/device.cpp b/src/backends/libinput/device.cpp
-index ec52ac42e8..b3c470625d 100644
+index ec52ac4..b3c4706 100644
 --- a/src/backends/libinput/device.cpp
 +++ b/src/backends/libinput/device.cpp
 @@ -22,6 +22,7 @@
@@ -71,7 +71,7 @@ index ec52ac42e8..b3c470625d 100644
  {
      const auto matrix = deserializeMatrix(value);
 diff --git a/src/backends/libinput/device.h b/src/backends/libinput/device.h
-index f9343dc01c..6e730fa328 100644
+index f9343dc..6e730fa 100644
 --- a/src/backends/libinput/device.h
 +++ b/src/backends/libinput/device.h
 @@ -10,6 +10,7 @@
@@ -147,7 +147,7 @@ index f9343dc01c..6e730fa328 100644
  }
 diff --git a/src/backends/libinput/touchedgefilter.cpp b/src/backends/libinput/touchedgefilter.cpp
 new file mode 100644
-index 0000000000..55d6a9a883
+index 0000000..55d6a9a
 --- /dev/null
 +++ b/src/backends/libinput/touchedgefilter.cpp
 @@ -0,0 +1,79 @@
@@ -232,7 +232,7 @@ index 0000000000..55d6a9a883
 +}
 diff --git a/src/backends/libinput/touchedgefilter.h b/src/backends/libinput/touchedgefilter.h
 new file mode 100644
-index 0000000000..bfa61b234e
+index 0000000..bfa61b2
 --- /dev/null
 +++ b/src/backends/libinput/touchedgefilter.h
 @@ -0,0 +1,70 @@
