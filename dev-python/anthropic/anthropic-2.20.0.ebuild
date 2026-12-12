@@ -28,8 +28,9 @@ SRC_URI+="
 "
 S="${WORKDIR}/${MY_P}"
 
-# MIT; vendored httpx_aiohttp (src/anthropic/_vendor): BSD
-LICENSE="MIT BSD"
+# Apache-2.0 since 2.0.0; MIT still covers code contributed before the
+# change (LICENSE-MIT); vendored httpx_aiohttp (src/anthropic/_vendor): BSD
+LICENSE="Apache-2.0 MIT BSD"
 SLOT="0"
 KEYWORDS="~amd64 ~arm64"
 
@@ -53,6 +54,7 @@ BDEPEND="
 		dev-python/aiohttp[${PYTHON_USEDEP}]
 		>=dev-python/boto3-1.28.57[${PYTHON_USEDEP}]
 		>=dev-python/botocore-1.31.57[${PYTHON_USEDEP}]
+		>=dev-python/google-auth-2[${PYTHON_USEDEP}]
 		dev-python/hypothesis[${PYTHON_USEDEP}]
 		dev-python/opentelemetry-sdk[${PYTHON_USEDEP}]
 		>=dev-python/rich-13.7.1[${PYTHON_USEDEP}]
