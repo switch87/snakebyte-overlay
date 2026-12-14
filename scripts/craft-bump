@@ -288,11 +288,11 @@ def bump_source(cat_pn, repo, dry):
     ver = gentoo_version(tag.removeprefix("v"))
     if list(pkgdir.glob(f"{pn}-{ver}.ebuild")) + list(pkgdir.glob(f"{pn}-{ver}-r*.ebuild")):
         return f"{cat_pn}: up to date ({ver})"
-    if dry:
-        return f"{cat_pn}: NEW {ver} available (dry run)"
     skipped = CACHE / "skipped" / pn
     if skipped.exists() and skipped.read_text().split("\n")[0] == ver:
         return skipped.read_text().split("\n", 1)[1].strip()
+    if dry:
+        return f"{cat_pn}: NEW {ver} available (dry run)"
 
     ebuilds = release_ebuilds(pkgdir, pn)
     old = ebuilds[-1]
