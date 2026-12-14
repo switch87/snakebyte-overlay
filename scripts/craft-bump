@@ -237,6 +237,45 @@ def bump(cat_pn, repo, dry):
 FONTS_REF = re.compile(r"storytold/craft-fonts\s*\n\s*ref:\s*([0-9a-f]{40})|CRAFT_FONTS_REF:\s*([0-9a-f]{40})|craft-fonts-ref:\s*([0-9a-f]{40})")
 
 
+def duplicate_git_crates(lock):
+    """Crates the lock takes from two revisions of one git repository (effectcraft 0.26.0 pins
+    craft-libs at two commits, so craft-xml, craft-dpx, ... exist twice). cargo.eclass maps a git
+    crate to one path per name, and even `cargo vendor` refuses ("found duplicate version of
+    package ... vendored from two sources"). Only a hint: a duplicate that Linux never builds
+    (pdfcraft's Windows-only winprint) is harmless, so it only explains a test build that fails
+    on one of them."""
+    seen = {}
+    for name, ver, source in re.findall(r'(?m)^name = "([^"]+)"\nversion = "([^"]+)"\nsource = "(git\+[^"#]+)', lock):
+        seen.setdefault((name, ver), set()).add(source)
+    return sorted(name for (name, _), sources in seen.items() if len(sources) > 1)
+
+
+def complete_lock(src, app, text, cargo_home):
+    """Upstream's Cargo.lock only holds what upstream's own features need. A feature of a
+    dependency that the ebuild turns on with a USE flag can need crates the lock lacks
+    (photocraft 0.24.6 dropped ravif/rav1e/avif-serialize, which USE=avif still needs), and the
+    offline build then cannot resolve them. So give the app a throwaway feature that turns all
+    of them on, let cargo (online) add what is missing to the lock, and put the app's Cargo.toml
+    back. pycargoebuild then vendors those crates too, and at build time offline cargo resolves
+    them from the vendored set. The app's own features (filmcraft/whisper) are locked anyway."""
+    feats = [f for group in re.findall(r"myfeatures\+=\(([^)]*)\)", text) for f in group.split()]
+    feats = [f for f in feats if "/" in f and f.split("/")[0] != app]
+    if not feats:
+        return
+    manifest = src / "apps" / app / "Cargo.toml"
+    orig = manifest.read_text()
+    line = "__gentoo_use = [" + ", ".join(f'"{f}"' for f in feats) + "]\n"
+    if re.search(r"(?m)^\[features\]\n", orig):
+        manifest.write_text(re.sub(r"(?m)^\[features\]\n", lambda m: m[0] + line, orig, count=1))
+    else:
+        manifest.write_text(orig + "\n[features]\n" + line)
+    try:
+        run(["cargo", "update", "--workspace", "--manifest-path", str(src / "Cargo.toml")],
+            env={**os.environ, "NOCOLOR": "true", "CARGO_HOME": str(cargo_home)})
+    finally:
+        manifest.write_text(orig)
+
+
 def bump_source(cat_pn, repo, dry):
     """Source package next to the -bin: new tag -> new crate tarball (uploaded to the
     overlay's 'distfiles' release), Manifest, pkgcheck and a full test build."""
@@ -251,6 +290,9 @@ def bump_source(cat_pn, repo, dry):
         return f"{cat_pn}: up to date ({ver})"
     if dry:
         return f"{cat_pn}: NEW {ver} available (dry run)"
+    skipped = CACHE / "skipped" / pn
+    if skipped.exists() and skipped.read_text().split("\n")[0] == ver:
+        return skipped.read_text().split("\n", 1)[1].strip()
 
     ebuilds = release_ebuilds(pkgdir, pn)
     old = ebuilds[-1]
@@ -259,12 +301,14 @@ def bump_source(cat_pn, repo, dry):
         return f"{cat_pn}: FAILED {ver}: {old.name} has no CRATES= (not a crate-tarball ebuild); fix the newest release ebuild by hand"
     work = CACHE / f"{pn}-{ver}"
     new = pkgdir / f"{pn}-{ver}.ebuild"
+    dup = []
     try:
         work.mkdir(parents=True, exist_ok=True)
         tarball = work / "src.tar.gz"
         urllib.request.urlretrieve(f"https://github.com/storytold/{repo}/archive/refs/tags/{tag}.tar.gz", tarball)
         run(["tar", "-xzf", str(tarball), "-C", str(work)])
         src = work / f"{repo}-{tag.removeprefix('v')}"
+        dup = duplicate_git_crates((src / "Cargo.lock").read_text())
         apps = sorted(p.name for p in (src / "apps").iterdir() if not re.search(r"-(cli|web)$", p.name))
         old_app = re.search(r"cargo_src_compile -p (\S+)", text)[1]
         if old_app not in apps:
@@ -278,6 +322,7 @@ def bump_source(cat_pn, repo, dry):
         text = re.sub(r"(?ms)^\t# Cargo\.toml's \[patch\.crates-io\] points.*?\} >> \"\$\{ECARGO_HOME\}\"/config\.toml \|\| die\n", lambda m: PATCH_CRATES_IO[1:], text)
         text = add_patch_crates_io(text, src)
         new.write_text(text)
+        complete_lock(src, old_app, text, work / "cargo-home")
         crates = work / f"{pn}-{ver}-crates.tar.xz"
         run(["pycargoebuild", "-c", "-f", "-i", str(new), "-d", str(CACHE / "crates"),
              "--crate-tarball-path", str(crates), str(src / "apps" / old_app)])
@@ -287,6 +332,11 @@ def bump_source(cat_pn, repo, dry):
         if re.search(r"(?m)^declare -A GIT_CRATES=\(\s*\[", text) and "${CARGO_CRATE_URIS}" not in text:
             new.write_text(re.sub(r'(?m)^(SRC_URI="(?:.|\n)*?)\n"$', lambda m: m[1] + '\n\t${CARGO_CRATE_URIS}\n"', text, count=1))
         run(["gh", "release", "upload", "distfiles", "-R", "switch87/snakebyte-overlay", str(crates), "--clobber"])
+        # Put the tarball just uploaded in DISTDIR as well: a same-named one from an earlier failed
+        # run can still be there, and `ebuild manifest` hashes that stale file instead of fetching
+        # the new upload (photocraft 0.24.6 kept failing on the tarball of the day before).
+        distdir = run(["portageq", "distdir"]).stdout.strip()
+        run(["sudo", "install", "-m", "0664", "-o", "portage", "-g", "portage", str(crates), str(Path(distdir, crates.name))])
         run(["sudo", "NOCOLOR=true", "ebuild", str(new), "manifest"])
         check = subprocess.run(["pkgcheck", "scan", "--exit=error", cat_pn], cwd=OVERLAY, text=True, capture_output=True)
         if check.returncode != 0:
@@ -305,6 +355,23 @@ def bump_source(cat_pn, repo, dry):
         kept = tidy_failed_build(new, cat, pn, ver)
         new.unlink(missing_ok=True)
         subprocess.run(["sudo", "NOCOLOR=true", "ebuild", str(old), "manifest"], capture_output=True)
+        log = kept.read_text(errors="replace") if kept else ""
+        hit = [d for d in dup if re.search(rf"failed to select a version for `{re.escape(d)}`|"
+                                          rf"packages {re.escape(d)} v\S+ \(.*\) and {re.escape(d)} v", log)]
+        if hit:
+            # Not something a newer bump can fix: remember it, so the next runs say so without
+            # redoing the work, and take the crate tarball back off the release and out of DISTDIR.
+            msg = (f"{cat_pn}: SKIPPED {ver}: {', '.join(hit)} come{'s' if len(hit) == 1 else ''} from two revisions "
+                   f"of one git repository, which cargo cannot vendor for an offline build; only {pn}-bin follows this release")
+            skipped.parent.mkdir(parents=True, exist_ok=True)
+            skipped.write_text(f"{ver}\n{msg}\n")
+            name = f"{pn}-{ver}-crates.tar.xz"
+            subprocess.run(["gh", "release", "delete-asset", "distfiles", name, "-R", "switch87/snakebyte-overlay", "-y"], capture_output=True)
+            distdir = subprocess.run(["portageq", "distdir"], text=True, capture_output=True).stdout.strip()
+            if distdir:
+                subprocess.run(["sudo", "rm", "-f", str(Path(distdir, name))], capture_output=True)
+            failed_log(pn).unlink(missing_ok=True)
+            return msg
         return failure(cat_pn, ver, detail, kept)
     finally:
         # The source and the crate tarball are only needed during the bump (the tarball is uploaded).
