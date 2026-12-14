@@ -476,7 +476,7 @@ device, e.g. `usermod -aG dialout <user>`.
 | `app-office/gridcraft-bin` | 0.20.0 | GridCraft spreadsheet (Rust, wgpu) | MIT or Apache-2.0, OFL-1.1 | upstream Linux tarball; early alpha |
 | `app-office/wordcraft` | 0.21.0 | WordCraft built from source (cargo, crate tarball) | MIT or Apache-2.0 (+ crate licences) | blocks wordcraft-bin; USE=cjk |
 | `app-office/wordcraft-bin` | 0.21.0 | WordCraft word processor with .docx support (Rust, wgpu) | MIT or Apache-2.0, OFL-1.1 | upstream Linux tarball; early alpha |
-| `app-text/pdfcraft` | 0.21.1 | PdfCraft built from source (cargo, crate tarball) | MIT or Apache-2.0 (+ crate licences) | blocks pdfcraft-bin; USE=mcp |
+| `app-text/pdfcraft` | 0.23.2 | PdfCraft built from source (cargo, crate tarball) | MIT or Apache-2.0 (+ crate licences) | blocks pdfcraft-bin; USE=mcp |
 | `app-text/pdfcraft-bin` | 0.23.2 | PdfCraft PDF reader and editor (Rust, wgpu); renamed from PrintCraft | MIT or Apache-2.0 | upstream Linux tarball (storytold/pdfcraft); early alpha |
 | `dev-util/claude-code` | 2.1.332 | Claude Code CLI | all-rights-reserved | bump of the `::gentoo` ebuild (latest channel); drop this package once `::gentoo` catches up |
 | `dev-util/opencode-bin` | 2.5.1 | OpenCode coding agent (CLI/TUI/web), prebuilt Linux binary | MIT | copy from `::guru`; bumped to the current release |
@@ -514,7 +514,7 @@ device, e.g. `usermod -aG dialout <user>`.
 | `media-gfx/lightburn-bin` | 1.7.08 | LightBurn, last native Linux release | all-rights-reserved | |
 | `media-gfx/lightburn-wine` | 2.2.02 | LightBurn, Windows build via Wine | all-rights-reserved, GPL-2 (stub DLL) | no camera support; 2.1.04 kept as fallback for licenses whose update period ends before 2.2 |
 | `media-gfx/lightcraft` | 0.22.0 | LightCraft built from source (cargo, crate tarball) | MIT or Apache-2.0 (+ crate licences) | blocks lightcraft-bin; USE=avif, jpegxl |
-| `media-gfx/lightcraft-bin` | 0.22.0 | LightCraft photo library and raw developer (Rust, wgpu) | MIT or Apache-2.0 | upstream Linux tarball; first start creates `~/Pictures/LightCraft Library`; early alpha |
+| `media-gfx/lightcraft-bin` | 0.23.0 | LightCraft photo library and raw developer (Rust, wgpu) | MIT or Apache-2.0 | upstream Linux tarball; first start creates `~/Pictures/LightCraft Library`; early alpha |
 | `media-gfx/orcaslicer-bin` | 2.5.3 | OrcaSlicer, G-code generator for 3D printers | AGPL-3, LGPL-2.1+, OFL-1.1, PSF-2 | copy from `::guru`, bumped; official AppImage unpacked with 7z; USE=wondermaker adds the profiles from Wonderprint-Orca 2.3.2 (Windows installer) |
 | `media-gfx/photocraft` | 9999 | PhotoCraft built from source (cargo, crate tarball) | MIT or Apache-2.0 (+ crate licences), OFL-1.1 with USE=cjk | blocks photocraft-bin; USE=cjk (default) embeds craft-fonts like the releases, USE=avif adds AVIF export |
 | `media-gfx/photocraft-bin` | 0.24.6 | PhotoCraft layered image editor with PSD support (Rust, Vulkan) | MIT or Apache-2.0, OFL-1.1 | upstream Linux tarball; early alpha |
