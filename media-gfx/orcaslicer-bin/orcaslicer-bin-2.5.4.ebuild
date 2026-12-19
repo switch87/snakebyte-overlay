@@ -10,8 +10,9 @@ MY_PN="OrcaSlicer"
 # The WonderMaker profiles come from switch87/orcaslicer-wondermaker-profiles:
 # the printer, process and filament profiles shipped with Wonderprint-Orca
 # 2.3.2 (only in its Windows and macOS installers, not in its source tree),
-# with the ZR Ultra S ASA and process refinements applied on top.
-WONDERMAKER_PROFILES_COMMIT="1847aadf4944ed2a934f1d82361ff3eb1b8979db"
+# with the ZR Ultra S ASA and process refinements applied on top, and MKme's
+# PLA and PETG presets.
+WONDERMAKER_PROFILES_COMMIT="0b5512d6b3dbb60f300aabfc964505ac4c741784"
 
 DESCRIPTION="G-code generator for 3D printers (Bambu, Prusa, Voron, Creality, WonderMaker)"
 HOMEPAGE="
