@@ -7,25 +7,25 @@ inherit desktop xdg
 
 MY_PN="OrcaSlicer"
 
-# Wonderprint-Orca is OrcaSlicer rebranded by Wondermaker. Its printer,
-# process and filament profiles are far more complete than the WonderMaker
-# set in OrcaSlicer itself, but they only ship inside the Windows and macOS
-# installers (the GitHub source tree has none of them).
-WP_TAG="V2.3.2-Pre"
-WP_PV="2.3.2"
+# The WonderMaker profiles come from switch87/orcaslicer-wondermaker-profiles:
+# the printer, process and filament profiles shipped with Wonderprint-Orca
+# 2.3.2 (only in its Windows and macOS installers, not in its source tree),
+# with the ZR Ultra S ASA and process refinements applied on top.
+WONDERMAKER_PROFILES_COMMIT="1847aadf4944ed2a934f1d82361ff3eb1b8979db"
 
 DESCRIPTION="G-code generator for 3D printers (Bambu, Prusa, Voron, Creality, WonderMaker)"
 HOMEPAGE="
 	https://www.orcaslicer.com/
 	https://github.com/OrcaSlicer/OrcaSlicer
 	https://github.com/Wondermaker/Wonderprint-Orca
+	https://github.com/switch87/orcaslicer-wondermaker-profiles
 "
 SRC_URI="
 	https://github.com/OrcaSlicer/OrcaSlicer/releases/download/v${PV}/${MY_PN}_Linux_AppImage_Ubuntu2404_V${PV}.AppImage
 		-> ${P}-amd64.AppImage
 	wondermaker? (
-		https://github.com/Wondermaker/Wonderprint-Orca/releases/download/${WP_TAG}/Wonderprint-Orca_Windows_Installer_V${WP_PV}.exe
-			-> wonderprint-orca-${WP_PV}-windows.exe
+		https://github.com/switch87/orcaslicer-wondermaker-profiles/archive/${WONDERMAKER_PROFILES_COMMIT}.tar.gz
+			-> orcaslicer-wondermaker-profiles-${WONDERMAKER_PROFILES_COMMIT:0:12}.tar.gz
 	)
 "
 S="${WORKDIR}/${MY_PN}"
@@ -88,9 +88,8 @@ src_unpack() {
 
 	if use wondermaker; then
 		mkdir "${WORKDIR}/wonderprint" || die
-		cd "${WORKDIR}/wonderprint" || die
-		7z x -y -bso0 -bsp0 "${DISTDIR}/wonderprint-orca-${WP_PV}-windows.exe" \
-			resources/profiles/WonderMaker.json resources/profiles/WonderMaker || die
+		tar -xzf "${DISTDIR}/orcaslicer-wondermaker-profiles-${WONDERMAKER_PROFILES_COMMIT:0:12}.tar.gz" \
+			-C "${WORKDIR}/wonderprint" --strip-components=1 || die
 	fi
 }
 
@@ -114,7 +113,7 @@ src_prepare() {
 	if use wondermaker; then
 		local p=resources/profiles
 		rm -r ${p}/WonderMaker ${p}/WonderMaker.opc || die
-		cp -r "${WORKDIR}"/wonderprint/${p}/WonderMaker{,.json} ${p}/ || die
+		cp -r "${WORKDIR}"/wonderprint/profiles/WonderMaker{,.json} ${p}/ || die
 		# OrcaSlicer only replaces the profiles in a user's data dir when the
 		# shipped vendor version is newer. Keep Wondermaker's set above any
 		# upstream WonderMaker bundle of this OrcaSlicer series, so it also
@@ -147,8 +146,9 @@ pkg_postinst() {
 
 	if use wondermaker; then
 		elog "The WonderMaker printers (ZR, ZR Ultra, ZR Ultra S) come with the"
-		elog "profiles from Wonderprint-Orca ${WP_PV}, including the Polymaker and"
-		elog "3D Aura filaments. Add them in the setup wizard or under"
-		elog "Printer > Add printer > WonderMaker."
+		elog "profiles from Wonderprint-Orca 2.3.2 and the ZR Ultra S refinements"
+		elog "from switch87/orcaslicer-wondermaker-profiles, including the"
+		elog "Polymaker and 3D Aura filaments. Add them in the setup wizard or"
+		elog "under Printer > Add printer > WonderMaker."
 	fi
 }

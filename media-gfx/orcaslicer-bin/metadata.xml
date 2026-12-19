@@ -9,10 +9,12 @@
 		and many other printers, installed from the official Linux AppImage
 		into /opt without running the AppImage. Based on the ::guru ebuild.
 		USE=wondermaker swaps in the printer, process and filament profiles
-		that Wondermaker ships with its rebranded Wonderprint-Orca build.
+		from switch87/orcaslicer-wondermaker-profiles: the set shipped with
+		Wondermaker's rebranded Wonderprint-Orca build, with the ZR Ultra S
+		refinements applied.
 	</longdescription>
 	<use>
-		<flag name="wondermaker">Replace the WonderMaker profiles with the more complete set from Wondermaker's Wonderprint-Orca release (taken from its Windows installer)</flag>
+		<flag name="wondermaker">Replace the WonderMaker profiles with the more complete set from Wondermaker's Wonderprint-Orca release (with the ZR Ultra S refinements from switch87/orcaslicer-wondermaker-profiles)</flag>
 	</use>
 	<upstream>
 		<bugs-to>https://github.com/OrcaSlicer/OrcaSlicer/issues</bugs-to>
