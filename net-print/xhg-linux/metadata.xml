@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<email>gert@pellin.be</email>
+		<name>Gert Pellin</name>
+	</maintainer>
+	<use>
+		<flag name="gui">Install the calibration tool xhgcal (Qt, through PySide6)</flag>
+	</use>
+	<upstream>
+		<remote-id type="github">switch87/xhg-linux</remote-id>
+	</upstream>
+	<longdescription lang="en">
+		Native Linux driver for the Chinese eco-solvent printers with Epson XP600
+		heads and the XHG ("aPRINTER") main board that are sold with MainTop: a RIP,
+		a CUPS filter and backend (queue XP600), the command-line tool xhgprint and
+		the calibration tool xhgcal, without Wine or Windows.
+	</longdescription>
+</pkgmetadata>

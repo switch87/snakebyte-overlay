@@ -428,6 +428,15 @@ tarball was renamed, creates the Manifest, checks the distfile against the relea
 licences, stops it there so `LICENSE` can be reviewed) and runs pkgcheck. It commits and
 installs nothing. It also reports when SoundCraft publishes its first Linux release.
 
+### xhg-linux — `net-print/xhg-linux`
+
+Native driver for Chinese XP600 eco-solvent printers with the XHG ("aPRINTER")
+board, USB 2408:0003, that are sold with MainTop: a RIP, the CUPS queue XP600
+(print from Inkscape or any program), `xhgprint` and the calibration tool
+`xhgcal` (USE=gui), without Wine. After installing, restart CUPS and run
+`sudo xhgprint queue` from your own account. Upstream:
+[switch87/xhg-linux](https://github.com/switch87/xhg-linux).
+
 ## Installation
 
 With `app-eselect/eselect-repository`:
@@ -539,6 +548,7 @@ device, e.g. `usermod -aG dialout <user>`.
 | `sci-geosciences/qmapshack` | 1.23.0-r100 | QMapShack with surface and way-type analysis of tracks (surface database from OSM extracts, `qms_surfacedb`) and Mapsforge POI v3/v4 | GPL-3+ | `::gentoo` 1.22.0 ebuild bumped to 1.23.0, plus USE=test; the former patches are upstream since 1.22.0 |
 | `kde-plasma/kwin` | 6.8.4-r100 | KWin with touch screen edge rejection | GPL-2+ | `::gentoo` ebuild + patch; install with plasma-desktop |
 | `kde-plasma/plasma-desktop` | 6.8.4-r100 | Plasma desktop with the edge rejection setting in the Touchscreen KCM | GPL-2+ | `::gentoo` ebuild + patch; needs kwin-6.8.4-r100 |
+| `net-print/xhg-linux` | 0.1.0 | Driver for XP600 eco-solvent printers with the XHG board (RIP, CUPS queue, xhgcal) | LGPL-2.1+ | own project; USE=gui pulls in PySide6 |
 | `net-vpn/tailscale-lan-route` | 1.0 | Prefer directly connected networks over Tailscale subnet routes | GPL-2 | fixes LAN traffic going through a subnet router; [docs](docs/tailscale-lan-route.md) |
 
 All ebuilds use EAPI 8. `eclass/stainless-python.eclass` is a copy from
